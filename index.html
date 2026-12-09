@@ -2329,6 +2329,9 @@ var Core = (function () {
   PRESETS.k24 = makeBstd('24 (HN)', 'H.C.Nam', { d0: '24/09', cab: ['25/09', '01/11'], b3: ['24/09', '27/09'], b4a: ['28/09', '01/10'], b4b: ['02/10', '04/10'], b5: ['05/10', '07/10'], b9a: ['08/10', '11/10'], b8: ['12/10', '14/10'], b810: ['15/10', '18/10'], b9a10: ['19/10', '20/10'], b6a: ['21/10', '22/10'], b6b: ['23/10', '30/10'], b9b: '31/10', b11a: ['01/11', '02/11'], b11b: '03/11', kt: '04/11', lt1: ['05/11', '06/11'], lt2: ['07/11', '08/11'] }, { lap: '23/09' });
   PRESETS.k25 = makeBstd('25 (HN)', 'V.N.Hiếu, C.Vinh, Hà', { d0: '08/10', cab: ['09/10', '15/11'], b3: ['08/10', '11/10'], b4a: ['12/10', '15/10'], b4b: ['16/10', '18/10'], b5: ['19/10', '21/10'], b9a: ['22/10', '25/10'], b8: ['26/10', '28/10'], b810: ['29/10', '01/11'], b9a10: ['02/11', '03/11'], b6a: ['04/11', '05/11'], b6b: ['06/11', '13/11'], b9b: '14/11', b11a: ['15/11', '16/11'], b11b: '17/11', kt: '18/11', lt1: ['19/11', '20/11'], lt2: ['21/11', '22/11'] });
 
+  PRESETS.k27 = makeBstd('27 (HN)', 'P.T.Tin', { d0: '29/10', cab: ['30/10', '06/12'], b3: ['29/10', '01/11'], b4a: ['02/11', '05/11'], b4b: ['06/11', '08/11'], b5: ['09/11', '11/11'], b9a: ['12/11', '15/11'], b8: ['16/11', '18/11'], b810: ['19/11', '22/11'], b9a10: ['23/11', '24/11'], b6a: ['25/11', '26/11'], b6b: ['27/11', '04/12'], b9b: '05/12', b11a: ['06/12', '07/12'], b11b: '08/12', kt: '09/12', lt1: ['10/12', '11/12'], lt2: ['12/12', '13/12'] });
+  PRESETS.k29 = makeBstd('29 (HN)', 'V.N.Hiếu, Vui, C.Vinh', { d0: '19/11', cab: ['20/11', '27/12'], b3: ['19/11', '22/11'], b4a: ['23/11', '26/11'], b4b: ['27/11', '29/11'], b5: ['30/11', '02/12'], b9a: ['03/12', '06/12'], b8: ['07/12', '09/12'], b810: ['10/12', '13/12'], b9a10: ['14/12', '15/12'], b6a: ['16/12', '17/12'], b6b: ['18/12', '25/12'], b9b: '26/12', b11a: ['27/12', '28/12'], b11b: '29/12', kt: '30/12', lt1: ['31/12', '01/01'], lt2: ['02/01', '03/01'] }, { lap: '18/11' });
+
   /* ---------- Bss Khóa 21 (HN) ---------- */
   PRESETS.k21s = {
     ten: 'Khóa 21 (HN) · Bss', lap: '11/10', course: { khoa: '21 (HN)', hang: 'Bss', nam: 2026, hvLop: 5, hvThuc: 5, gioCa: 4, giaoVien: 'NQ.Tuấn' },
@@ -2492,8 +2495,9 @@ if (typeof module !== 'undefined') module.exports = Core;
   })();
   if (!S.classes) { S.classes = {}; Object.keys(S.plates).forEach(function (k) { var r = S.plates[k]; if (r.names && r.names.length) S.classes['Lớp xe ' + C.plateFmt(k)] = { plates: [k], names: r.names.slice() }; }); }
 
-  var APP_VER = '3.8', APP_DATE = '17/11/2026';
+  var APP_VER = '3.9', APP_DATE = '09/12/2026';
   var CHANGELOG = [
+    ['3.9', '09/12/2026', 'Thêm lịch Bstđ Khóa 27 (HN) và Khóa 29 (HN).'],
     ['3.8', '17/11/2026', 'Thứ tự bài đường: bài ôn luyện sát hạch luôn ở cuối khóa (sau khi học xong các bài khác); bài đường phức tạp thành phố, quay đầu xe chỉ xếp từ giữa khóa trở đi.'],
     ['3.7', '17/11/2026', 'Gán bài đường theo km: ngày nhiều km vào bài chỉ tiêu lớn, ngày ít km vào bài chỉ tiêu nhỏ; đủ ngày từng bài, tổng km mỗi bài sát lịch (±20%), đổi thứ tự bài linh động; thiếu ngày thì tách ca (km theo phiên thật). Ngày DAT dưới 20 km có chạy đêm thì gộp vào bài đêm, ban ngày ghi bài tổng hợp. Bảng Km từng bài lịch ↔ sổ.'],
     ['3.6', '17/11/2026', 'File Excel: km lấy từ DAT thực tế hiện dấu * phía trước (vd *96). Ô vẫn là số nên cộng tổng bình thường.'],
