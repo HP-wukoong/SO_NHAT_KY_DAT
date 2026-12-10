@@ -1,4 +1,4 @@
-const V='datso-4.1', SIZE=1108112;
+const V='datso-4.2', SIZE=1110097;
 const REST=['manifest.webmanifest','icon-192.png','icon-512.png'];
 function tell(m){return self.clients.matchAll({includeUncontrolled:true,type:'window'}).then(cs=>cs.forEach(c=>c.postMessage(m)));}
 // Tải index.html có báo tiến độ (byte thực nhận / kích thước bản mới) cho trang đang mở

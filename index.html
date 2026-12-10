@@ -637,7 +637,16 @@ table.pt td.bd{border:1px solid #000}
     </div>
     <h3 class="subh">Bản sao lưu</h3>
     <div class="tbl-wrap"><table class="fstbl" id="bkTbl"></table></div>
-    <h3 class="subh">File Excel đã xuất</h3>
+  </div>
+  <div class="card" id="exCard">
+    <h2>File Excel đã xuất</h2>
+    <p class="hint">Các file sổ nhật ký, sổ TDTH, kết quả kiểm tra đã lưu vào thư mục, mỗi khóa một thư mục con trong Xuat_Excel. Bấm "Mở / tải" để lấy lại file.</p>
+    <div class="row" style="margin:0 0 10px">
+      <label class="f">Thư mục khóa<select id="exFolder"><option value="">Tất cả</option></select></label>
+      <label class="f" style="flex:1 1 220px">Tìm tên file<input type="text" id="exQ" placeholder="ví dụ TDTH, K27, thucte"></label>
+      <button class="btn sm" id="exReload" type="button" style="align-self:end">⟳ Làm mới</button>
+      <span class="hint" id="exCount" style="margin:0;align-self:end"></span>
+    </div>
     <div class="tbl-wrap"><table class="fstbl" id="exTbl"></table></div>
   </div>
   <div class="card" id="aiCard">
@@ -2705,8 +2714,9 @@ window.SK = (function () {
   })();
   if (!S.classes) { S.classes = {}; Object.keys(S.plates).forEach(function (k) { var r = S.plates[k]; if (r.names && r.names.length) S.classes['Lớp xe ' + C.plateFmt(k)] = { plates: [k], names: r.names.slice() }; }); }
 
-  var APP_VER = '4.1', APP_DATE = '10/12/2026';
+  var APP_VER = '4.2', APP_DATE = '10/12/2026';
   var CHANGELOG = [
+    ['4.2', '10/12/2026', 'File Excel đã xuất tách thành mục riêng ở tab ⑤: lọc theo thư mục khóa, tìm theo tên file, nút Làm mới, đếm số file.'],
     ['4.1', '10/12/2026', 'Mỗi mục có nút thu / bung (▾), bấm vào tiêu đề cũng được; tool nhớ mục nào đang mở. Mặc định thu gọn các mục chi tiết (theo từng xe, chạy đêm, phiên chạy, km từng ngày, lịch dạy, mốc khóa, biểu mẫu chấm, lưu trữ, thói quen, nhật ký, phiên bản). Nút Mở hết / Thu hết trên thanh tab cho tab đang xem. Bấm nút báo lỗi, đi tới mục nào thì mục đó tự bung.'],
     ['4.0', '10/12/2026', 'Giao diện chuyển động kiểu anime (nút nhún lò xo, nổ tia khi xuất file, chữ ĐẠT CHUẨN!, rung khi lỗi; tắt được, tự tắt khi máy bật giảm chuyển động). Thanh tiến độ khi tải phiên bản mới, nạp file, mở khóa. Quản lý nhiều khóa: mỗi khóa lưu riêng lịch, học viên, DAT đã nạp (mở lại không cần nạp DAT), đổi khóa 1 chạm. Sửa tay dòng sổ có Hoàn tác/Làm lại, tự cân lại giờ ngày và km chuẩn. In / lưu PDF sổ nhật ký, sổ TDTH, biên bản kiểm tra. Sắp lại tab: Kiểm tra hoàn thành lên ③.'],
     ['3.9', '09/12/2026', 'Thêm lịch Bstđ Khóa 27 (HN) và Khóa 29 (HN).'],
@@ -3151,10 +3161,21 @@ window.SK = (function () {
     $('#bkTbl').innerHTML = BK.length ? '<tr><th>Tên file</th><th>Loại</th><th>Lúc lưu</th><th class="n">Dung lượng</th><th></th></tr>' + BK.map(function (f, i) {
       return '<tr><td>' + esc(f.name) + '</td><td>' + bkKind(f.name) + '</td><td>' + esc(dt(f.time)) + '</td><td class="n">' + kb(f.size) + '</td><td class="a"><button class="btn sm" data-bkr="' + i + '">Khôi phục</button> <button class="btn sm ghost" data-bkd="' + i + '">Tải về</button> <button class="btn sm ghost" data-bkx="' + i + '">Xoá</button></td></tr>';
     }).join('') : '<tr><td class="hint">' + (fsReady() ? 'Chưa có bản sao lưu trong thư mục. Bấm “Sao lưu ngay”.' : 'Chọn thư mục để xem danh sách. Bản đã tải về Downloads thì dùng “Khôi phục từ file…”.') + '</td></tr>';
+    var exF = $('#exFolder').value, exQ = C.strip($('#exQ').value || '').toLowerCase(), exN = 0;
+    var dirs = EX.map(function (f) { return f.rel; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).sort();
+    $('#exFolder').innerHTML = '<option value="">Tất cả (' + dirs.length + ' khóa)</option>' + dirs.map(function (d) { return '<option' + (d === exF ? ' selected' : '') + '>' + esc(d) + '</option>'; }).join('');
+    if (exF && dirs.indexOf(exF) < 0) exF = '';
     $('#exTbl').innerHTML = EX.length ? '<tr><th>Thư mục</th><th>Tên file</th><th>Lúc lưu</th><th class="n">Dung lượng</th><th></th></tr>' + EX.map(function (f, i) {
+      if ((exF && f.rel !== exF) || (exQ && C.strip(f.name + ' ' + f.rel).toLowerCase().indexOf(exQ) < 0)) return '';
+      exN++;
       return '<tr><td>' + esc('Xuat_Excel\\' + f.rel) + '</td><td>' + esc(f.name) + '</td><td>' + esc(dt(f.time)) + '</td><td class="n">' + kb(f.size) + '</td><td class="a"><button class="btn sm ghost" data-exd="' + i + '">Mở / tải</button></td></tr>';
     }).join('') : '<tr><td class="hint">' + (fsReady() ? 'Chưa xuất file nào vào thư mục.' : 'Chưa chọn thư mục: file Excel đang tải về Downloads.') + '</td></tr>';
+    $('#exCount').textContent = EX.length ? (exN === EX.length ? EX.length + ' file' : exN + ' / ' + EX.length + ' file') : '';
+    if (EX.length && !exN) $('#exTbl').insertAdjacentHTML('beforeend', '<tr><td colspan="5" class="hint">Không có file khớp bộ lọc.</td></tr>');
   }
+  $('#exFolder').onchange = function () { drawTables(); };
+  $('#exQ').oninput = function () { drawTables(); };
+  $('#exReload').onclick = function () { renderStore(); SK.hit(this); };
   function restoreObj(obj, from) {
     if (!obj || obj.app !== 'datso' || !obj.data) { toast('cun', 'File không đúng', 'Đây không phải file sao lưu của tool Sổ DAT.'); return; }
     var info = (obj.hang || '') + (obj.khoa ? ' K' + obj.khoa : '') + ' · lưu lúc ' + dt(obj.time);
