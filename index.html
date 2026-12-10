@@ -295,6 +295,23 @@ table.pt td.bd{border:1px solid #000}
 @keyframes skIn{from{opacity:0;transform:translateY(14px) scale(.97,1.03)}60%{opacity:1}}
 @keyframes skToast{from{opacity:0;transform:translateX(40px) scale(.9,1.1)}55%{transform:translateX(-6px) scale(1.03,.97)}}
 @keyframes skPop{from{transform:scale(.4)}60%{transform:scale(1.18,.9)}}
+
+/* v4.1 · thu / bung từng mục */
+.fold-btn{flex:none;border:1px solid var(--line);background:var(--sunk);color:var(--ink);width:28px;height:28px;border-radius:8px;display:inline-grid;place-items:center;margin-right:8px;cursor:pointer;vertical-align:middle;font-size:13px;line-height:1;padding:0}
+.fold-btn:hover{border-color:var(--muted)}
+.card.folded .fold-btn{transform:rotate(-90deg)}
+.fold-head h2{cursor:pointer;user-select:none}
+.card.folded>:not(.fold-head){display:none!important}
+.card.folded .fold-head .hint{display:none}
+.card.folded{padding-top:10px;padding-bottom:10px}
+.card.folded h2{margin:0}
+.fold-note{font:600 12px var(--f-body);color:var(--muted);margin-left:8px}
+.fold-all{margin-left:auto;display:flex;gap:4px;align-items:center;padding-left:12px;white-space:nowrap}
+.fold-all .btn{padding:5px 10px;font-size:13px}
+@media (prefers-reduced-motion:no-preference){
+  html[data-fx="on"] .fold-btn{transition:transform .4s var(--sk-pop)}
+  html[data-fx="on"] .card.unfolding>:not(.fold-head){animation:skIn .45s var(--sk-pop) both}
+}
 </style>
 
 <div class="skbar" id="skBar" aria-hidden="true"><i></i><span></span></div>
@@ -331,6 +348,7 @@ table.pt td.bd{border:1px solid #000}
   <button role="tab" data-tab="kt" aria-selected="false">③ Kiểm tra hoàn thành</button>
   <button role="tab" data-tab="hd" aria-selected="false">④ Hội đồng 5 con <span class="badge" id="hdBadge" hidden></span></button>
   <button role="tab" data-tab="tq" aria-selected="false">⑤ Khóa học &amp; Lưu trữ</button>
+  <span class="fold-all"><button class="btn sm ghost" id="foldOpen" type="button" title="Bung tất cả mục trong tab này">⊞ Mở hết</button><button class="btn sm ghost" id="foldClose" type="button" title="Thu gọn tất cả mục trong tab này">⊟ Thu hết</button></span>
   <span class="tab-ink" id="tabInk" aria-hidden="true"></span>
 </div></nav>
 
@@ -2687,8 +2705,9 @@ window.SK = (function () {
   })();
   if (!S.classes) { S.classes = {}; Object.keys(S.plates).forEach(function (k) { var r = S.plates[k]; if (r.names && r.names.length) S.classes['Lớp xe ' + C.plateFmt(k)] = { plates: [k], names: r.names.slice() }; }); }
 
-  var APP_VER = '4.0', APP_DATE = '10/12/2026';
+  var APP_VER = '4.1', APP_DATE = '10/12/2026';
   var CHANGELOG = [
+    ['4.1', '10/12/2026', 'Mỗi mục có nút thu / bung (▾), bấm vào tiêu đề cũng được; tool nhớ mục nào đang mở. Mặc định thu gọn các mục chi tiết (theo từng xe, chạy đêm, phiên chạy, km từng ngày, lịch dạy, mốc khóa, biểu mẫu chấm, lưu trữ, thói quen, nhật ký, phiên bản). Nút Mở hết / Thu hết trên thanh tab cho tab đang xem. Bấm nút báo lỗi, đi tới mục nào thì mục đó tự bung.'],
     ['4.0', '10/12/2026', 'Giao diện chuyển động kiểu anime (nút nhún lò xo, nổ tia khi xuất file, chữ ĐẠT CHUẨN!, rung khi lỗi; tắt được, tự tắt khi máy bật giảm chuyển động). Thanh tiến độ khi tải phiên bản mới, nạp file, mở khóa. Quản lý nhiều khóa: mỗi khóa lưu riêng lịch, học viên, DAT đã nạp (mở lại không cần nạp DAT), đổi khóa 1 chạm. Sửa tay dòng sổ có Hoàn tác/Làm lại, tự cân lại giờ ngày và km chuẩn. In / lưu PDF sổ nhật ký, sổ TDTH, biên bản kiểm tra. Sắp lại tab: Kiểm tra hoàn thành lên ③.'],
     ['3.9', '09/12/2026', 'Thêm lịch Bstđ Khóa 27 (HN) và Khóa 29 (HN).'],
     ['3.8', '17/11/2026', 'Thứ tự bài đường: bài ôn luyện sát hạch luôn ở cuối khóa (sau khi học xong các bài khác); bài đường phức tạp thành phố, quay đầu xe chỉ xếp từ giữa khóa trở đi.'],
@@ -3184,7 +3203,7 @@ window.SK = (function () {
     var o = fsOpt(), days = o.lastBk ? (Date.now() - new Date(o.lastBk).getTime()) / 864e5 : null;
     var hasData = S.rows.length || S.students.length || (S.classes && Object.keys(S.classes).length);
     if (FS.dir && FS.perm !== 'granted') toast('heo', 'Thư mục lưu chưa mở khoá', 'Trình duyệt cần bạn cho phép lại mỗi lần mở app. Bấm một lần là xong.', [{ t: 'Cho phép', f: fsGrant }]);
-    else if (hasData && (days == null || days > 7)) toast('heo', days == null ? 'Chưa có bản sao lưu nào' : 'Đã ' + Math.floor(days) + ' ngày chưa sao lưu', 'Dữ liệu lớp, sổ, thói quen chỉ nằm trong trình duyệt. Sao lưu ra thư mục để khỏi mất.', [{ t: 'Sao lưu ngay', f: function () { $('#bkNow').click(); } }, { t: 'Chọn thư mục', f: function () { go('tq'); } }]);
+    else if (hasData && (days == null || days > 7)) toast('heo', days == null ? 'Chưa có bản sao lưu nào' : 'Đã ' + Math.floor(days) + ' ngày chưa sao lưu', 'Dữ liệu lớp, sổ, thói quen chỉ nằm trong trình duyệt. Sao lưu ra thư mục để khỏi mất.', [{ t: 'Sao lưu ngay', f: function () { $('#bkNow').click(); } }, { t: 'Chọn thư mục', f: function () { go('tq'); unfoldCard($('#storeCard')); } }]);
   }
 
   /* ---------------- Tính toán ---------------- */
@@ -3744,7 +3763,7 @@ window.SK = (function () {
     var data = XLSX.write(wb, { bookType: 'xlsx', type: 'array', cellStyles: true });
     var blob = new Blob([data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
     return fsSaveExport(filename, blob).then(function (where) {
-      if (where) { toast('rong', 'Đã lưu file', where, [{ t: 'Xem thư mục lưu', f: function () { go('tq'); } }]); return; }
+      if (where) { toast('rong', 'Đã lưu file', where, [{ t: 'Xem thư mục lưu', f: function () { go('tq'); unfoldCard($('#storeCard')); } }]); return; }
       return saveBlobDownload(blob, filename);
     });
   }
@@ -4807,7 +4826,7 @@ window.SK = (function () {
   $('#crsSel').onchange = function () {
     var v = this.value;
     if (v === '__new') { courseNew(); return; }
-    if (v === '__list') { this.value = CUR; go('tq'); var cc = $('#crsCard'); if (cc) { cc.scrollIntoView({ behavior: 'smooth', block: 'start' }); SK.hit(cc); } return; }
+    if (v === '__list') { this.value = CUR; go('tq'); var cc = $('#crsCard'); if (cc) { unfoldCard(cc); cc.scrollIntoView({ behavior: 'smooth', block: 'start' }); SK.hit(cc); } return; }
     courseOpen(v);
   };
   $('#crsNew').onclick = courseNew;
@@ -4825,6 +4844,48 @@ window.SK = (function () {
     var a = cIdx(), x = cFind(i.dataset.crsname, a); if (!x) return; x.name = i.value.trim(); cIdxSet(a); renderCrs();
   });
 
+
+  /* ---------- v4.1: thu / bung từng mục (nhớ trạng thái) ---------- */
+  var FOLDK = 'datso.fold';
+  var FOLD_DEF = ['Lớp giảng dạy, xe', 'Theo từng xe', 'Chạy đêm', 'Phiên chạy của từng học viên', 'Km & giờ từng ngày', 'Lịch dạy', 'Mốc khóa học', 'Biểu mẫu chấm', 'Phiên tranh luận trực tiếp', 'Thư mục lưu trữ', 'Kết nối Claude', 'Thói quen tool đã học', 'Nhật ký thao tác', 'Phiên bản tool'];
+  function foldMap() { try { return JSON.parse(localStorage.getItem(FOLDK) || '{}') || {}; } catch (e) { return {}; } }
+  function foldSet(k, v) { var m = foldMap(); m[k] = v ? 1 : 0; try { localStorage.setItem(FOLDK, JSON.stringify(m)); } catch (e) { } }
+  function foldTitle(h2) { var c = h2.cloneNode(true); $$('.n,.badge,.fold-btn,.fold-note', c).forEach(function (x) { x.remove(); }); return c.textContent.replace(/\s+/g, ' ').trim(); }
+  function foldApply(card, on, anim) {
+    card.classList.toggle('folded', on);
+    var b = card._foldBtn; if (b) { b.setAttribute('aria-expanded', String(!on)); b.title = on ? 'Bung nội dung' : 'Thu gọn'; }
+    if (!on && anim && !SK.off()) { card.classList.remove('unfolding'); void card.offsetWidth; card.classList.add('unfolding'); setTimeout(function () { card.classList.remove('unfolding'); }, 600); if (typeof tabInk === 'function') tabInk(); }
+  }
+  function unfoldCard(card) { if (card && card.classList.contains('folded')) { foldApply(card, false, true); foldSet(card._foldKey, false); } }
+  function initFold() {
+    var m = foldMap();
+    $$('.card').forEach(function (card) {
+      if (card._foldKey || card.closest('#prtWrap')) return;
+      var h2 = $('h2', card); if (!h2) return;
+      var head = h2; while (head.parentElement && head.parentElement !== card) head = head.parentElement;
+      if (head.parentElement !== card) return;
+      var pane = card.closest('[data-pane]'), title = foldTitle(h2);
+      var key = card.id || ((pane ? pane.dataset.pane : 'aside') + '|' + title);
+      card._foldKey = key; head.classList.add('fold-head');
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'fold-btn'; b.textContent = '▾'; b.setAttribute('aria-label', 'Thu / bung mục ' + title);
+      h2.insertBefore(b, h2.firstChild); card._foldBtn = b;
+      var def = FOLD_DEF.some(function (t) { return title.indexOf(t) === 0 || title.indexOf(t) > 0 && title.indexOf(t) < 4; });
+      foldApply(card, key in m ? !!m[key] : def, false);
+      head.addEventListener('click', function (e) {
+        if (e.target !== b && e.target.closest('button,input,select,textarea,label,a,summary')) return;
+        if (e.target !== b && !e.target.closest('h2')) return;
+        var on = !card.classList.contains('folded'); foldApply(card, on, true); foldSet(key, on);
+      });
+    });
+  }
+  function foldAll(on) {
+    var p = $('[data-pane="' + S.tab + '"]'); if (!p) return;
+    $$('.card', p).forEach(function (c) { if (!c._foldKey || c.hidden) return; foldApply(c, on, !on); foldSet(c._foldKey, on); });
+    if (!on) SK.hit($('nav.tabs .fold-all'));
+  }
+  $('#foldOpen').onclick = function () { foldAll(false); };
+  $('#foldClose').onclick = function () { foldAll(true); };
+
   /* ---------- Tab: vạch chạy theo tab, thẻ bật vào ---------- */
   function tabInk() { var ink = $('#tabInk'), b = $('nav.tabs [aria-selected="true"]'); if (!ink || !b) return; ink.style.left = b.offsetLeft + 'px'; ink.style.width = b.offsetWidth + 'px'; $('nav.tabs').classList.add('ink'); }
   function paneEnter(tab) { var p = $('[data-pane="' + tab + '"]'); if (!p || SK.off()) return; p.classList.remove('sk-enter'); void p.offsetWidth; p.classList.add('sk-enter'); clearTimeout(p._skt); p._skt = setTimeout(function () { p.classList.remove('sk-enter'); }, 900); }
@@ -4841,7 +4902,7 @@ window.SK = (function () {
   $('#todayLbl').textContent = 'Hôm nay ' + C.thu(TODAY) + ', ' + C.fmtDMY(TODAY);
   $('#hvText').value = S.students.join('\n'); $('#zText').value = S.z.join('\n');
   courseBoot();
-  syncReq(); renderCourse(); renderSched(); recompute(); tabInk(); renderCrs(); courseRestore();
+  syncReq(); renderCourse(); renderSched(); recompute(); tabInk(); renderCrs(); initFold(); courseRestore();
   try { if (sessionStorage.getItem('datso.newCourse')) { sessionStorage.removeItem('datso.newCourse'); go('so'); toast('rong', 'Đã tạo khóa mới', 'Chọn mẫu lịch (hoặc nạp lịch), nhập danh sách học viên và nạp DAT. Khóa cũ vẫn ở ô chọn khóa trên đầu trang.', null, 9000); } } catch (e) { }
   renderAiState();
   fsLoad().then(function () { renderStore(); setTimeout(backupReminder, 2500); if (fsReady() && fsOpt().auto && (fsOpt().lastBk || '').slice(0, 10) !== new Date().toISOString().slice(0, 10)) backupNow('tudong').catch(function () { }); });
