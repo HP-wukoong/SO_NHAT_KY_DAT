@@ -2469,6 +2469,7 @@ var Core = (function () {
   PRESETS.k25 = makeBstd('25 (HN)', 'V.N.Hiếu, C.Vinh, Hà', { d0: '08/10', cab: ['09/10', '15/11'], b3: ['08/10', '11/10'], b4a: ['12/10', '15/10'], b4b: ['16/10', '18/10'], b5: ['19/10', '21/10'], b9a: ['22/10', '25/10'], b8: ['26/10', '28/10'], b810: ['29/10', '01/11'], b9a10: ['02/11', '03/11'], b6a: ['04/11', '05/11'], b6b: ['06/11', '13/11'], b9b: '14/11', b11a: ['15/11', '16/11'], b11b: '17/11', kt: '18/11', lt1: ['19/11', '20/11'], lt2: ['21/11', '22/11'] });
 
   PRESETS.k27 = makeBstd('27 (HN)', 'P.T.Tin', { d0: '29/10', cab: ['30/10', '06/12'], b3: ['29/10', '01/11'], b4a: ['02/11', '05/11'], b4b: ['06/11', '08/11'], b5: ['09/11', '11/11'], b9a: ['12/11', '15/11'], b8: ['16/11', '18/11'], b810: ['19/11', '22/11'], b9a10: ['23/11', '24/11'], b6a: ['25/11', '26/11'], b6b: ['27/11', '04/12'], b9b: '05/12', b11a: ['06/12', '07/12'], b11b: '08/12', kt: '09/12', lt1: ['10/12', '11/12'], lt2: ['12/12', '13/12'] });
+  PRESETS.k28 = makeBstd('28 (HN)', 'H.C.Nam', { d0: '05/11', cab: ['06/11', '13/12'], b3: ['05/11', '08/11'], b4a: ['09/11', '12/11'], b4b: ['13/11', '15/11'], b5: ['16/11', '18/11'], b9a: ['19/11', '22/11'], b8: ['23/11', '25/11'], b810: ['26/11', '29/11'], b9a10: ['30/11', '01/12'], b6a: ['02/12', '03/12'], b6b: ['04/12', '11/12'], b9b: '12/12', b11a: ['13/12', '14/12'], b11b: '15/12', kt: '16/12', lt1: ['17/12', '18/12'], lt2: ['19/12', '20/12'] });
   PRESETS.k29 = makeBstd('29 (HN)', 'V.N.Hiếu, Vui, C.Vinh', { d0: '19/11', cab: ['20/11', '27/12'], b3: ['19/11', '22/11'], b4a: ['23/11', '26/11'], b4b: ['27/11', '29/11'], b5: ['30/11', '02/12'], b9a: ['03/12', '06/12'], b8: ['07/12', '09/12'], b810: ['10/12', '13/12'], b9a10: ['14/12', '15/12'], b6a: ['16/12', '17/12'], b6b: ['18/12', '25/12'], b9b: '26/12', b11a: ['27/12', '28/12'], b11b: '29/12', kt: '30/12', lt1: ['31/12', '01/01'], lt2: ['02/01', '03/01'] }, { lap: '18/11' });
 
   /* ---------- Bss Khóa 21 (HN) ---------- */
@@ -2714,8 +2715,9 @@ window.SK = (function () {
   })();
   if (!S.classes) { S.classes = {}; Object.keys(S.plates).forEach(function (k) { var r = S.plates[k]; if (r.names && r.names.length) S.classes['Lớp xe ' + C.plateFmt(k)] = { plates: [k], names: r.names.slice() }; }); }
 
-  var APP_VER = '4.2', APP_DATE = '10/12/2026';
+  var APP_VER = '4.3', APP_DATE = '10/12/2026';
   var CHANGELOG = [
+    ['4.3', '10/12/2026', 'Thêm lịch Bstđ Khóa 28 (HN), GV H.C.Nam, kiểm tra 16/12/2026.'],
     ['4.2', '10/12/2026', 'File Excel đã xuất tách thành mục riêng ở tab ⑤: lọc theo thư mục khóa, tìm theo tên file, nút Làm mới, đếm số file.'],
     ['4.1', '10/12/2026', 'Mỗi mục có nút thu / bung (▾), bấm vào tiêu đề cũng được; tool nhớ mục nào đang mở. Mặc định thu gọn các mục chi tiết (theo từng xe, chạy đêm, phiên chạy, km từng ngày, lịch dạy, mốc khóa, biểu mẫu chấm, lưu trữ, thói quen, nhật ký, phiên bản). Nút Mở hết / Thu hết trên thanh tab cho tab đang xem. Bấm nút báo lỗi, đi tới mục nào thì mục đó tự bung.'],
     ['4.0', '10/12/2026', 'Giao diện chuyển động kiểu anime (nút nhún lò xo, nổ tia khi xuất file, chữ ĐẠT CHUẨN!, rung khi lỗi; tắt được, tự tắt khi máy bật giảm chuyển động). Thanh tiến độ khi tải phiên bản mới, nạp file, mở khóa. Quản lý nhiều khóa: mỗi khóa lưu riêng lịch, học viên, DAT đã nạp (mở lại không cần nạp DAT), đổi khóa 1 chạm. Sửa tay dòng sổ có Hoàn tác/Làm lại, tự cân lại giờ ngày và km chuẩn. In / lưu PDF sổ nhật ký, sổ TDTH, biên bản kiểm tra. Sắp lại tab: Kiểm tra hoàn thành lên ③.'],
