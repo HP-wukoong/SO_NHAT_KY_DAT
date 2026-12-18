@@ -296,6 +296,36 @@ table.pt td.bd{border:1px solid #000}
 @keyframes skToast{from{opacity:0;transform:translateX(40px) scale(.9,1.1)}55%{transform:translateX(-6px) scale(1.03,.97)}}
 @keyframes skPop{from{transform:scale(.4)}60%{transform:scale(1.18,.9)}}
 
+/* v4.4 · soạn lịch, chọn nhanh bài, bộ nhớ & dữ liệu */
+.schedtools{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pick{max-width:150px;font-size:13px;padding:4px 6px}
+.sched td .mv{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:0 5px;font-size:12px;cursor:pointer;line-height:20px}
+.sched td .mv:disabled{opacity:.3;cursor:default}
+.assignbox{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end;padding:10px 12px;margin:0 0 10px;border:2px solid var(--lane);border-radius:12px;background:color-mix(in srgb,var(--lane) 10%,var(--panel))}
+.assignbox .f input,.assignbox .f select{min-width:90px}
+.tplbtn{position:relative}
+.tplx{margin-left:2px;border:0;background:none;color:var(--muted);cursor:pointer;font-size:13px;padding:0 4px}
+.dbtiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:0 0 12px}
+.dbtile{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--sunk)}
+.dbtile .k{font:600 12px var(--f-body);color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.dbtile .v{font:800 20px var(--f-body);margin:2px 0 6px}
+.dbtile .s{font-size:12px;color:var(--muted)}
+.dbbar{height:8px;border-radius:99px;background:color-mix(in srgb,var(--muted) 20%,transparent);overflow:hidden}
+.dbbar i{display:block;height:100%;background:var(--ok);border-radius:99px;transition:width .5s var(--sk-snap)}
+.dbbar.warn i{background:var(--warn,#d98a00)}.dbbar.bad i{background:var(--bad,#c0392b)}
+.dblv{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.dblv.lock{background:var(--info-bg);color:var(--info)}.dblv.keep{background:color-mix(in srgb,var(--lane) 22%,transparent);color:var(--ink)}
+.dblv.trim{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--ink)}.dblv.junk{background:var(--bad-bg,#fde2e0);color:var(--bad,#b3261e)}
+.dblv.other{background:var(--sunk);color:var(--muted)}
+.dbtbl td.a{white-space:nowrap}
+.dbtbl tr.dbsub td:first-child{padding-left:26px}
+#dbView{position:fixed;inset:0;z-index:86;background:rgba(10,14,18,.6);display:grid;place-items:center;padding:16px}
+#dbView[hidden]{display:none}
+#dbView .box{background:var(--panel);color:var(--ink);border-radius:14px;max-width:min(980px,100%);width:100%;max-height:90vh;display:flex;flex-direction:column;border:2px solid var(--sk-ink);box-shadow:6px 6px 0 var(--sk-ink)}
+#dbView .hd{display:flex;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+#dbView pre{margin:0;padding:12px 14px;overflow:auto;font:12px/1.45 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-all}
+.dbwarn{padding:10px 12px;border-radius:10px;background:var(--bad-bg,#fde2e0);color:var(--bad,#b3261e);font-weight:700;margin:0 0 10px}
+
 /* v4.1 · thu / bung từng mục */
 .fold-btn{flex:none;border:1px solid var(--line);background:var(--sunk);color:var(--ink);width:28px;height:28px;border-radius:8px;display:inline-grid;place-items:center;margin-right:8px;cursor:pointer;vertical-align:middle;font-size:13px;line-height:1;padding:0}
 .fold-btn:hover{border-color:var(--muted)}
@@ -489,8 +519,27 @@ table.pt td.bd{border:1px solid #000}
 
   <div class="card">
     <div class="row" style="justify-content:space-between">
-      <div><h2><span class="n">3</span>Lịch dạy</h2><p class="hint">Sửa trực tiếp. Km điền vào Ca 1 / Ca 2 / Đêm (mỗi ô có số = 1 ca). Bài tính theo giờ (kê kích, tại chỗ) điền "Giờ cố định".</p></div>
-      <button class="btn sm" id="addRow">+ Thêm dòng</button>
+      <div><h2><span class="n">3</span>Lịch dạy</h2><p class="hint">Sửa trực tiếp, hoặc dùng ô "Chọn bài…" đầu mỗi dòng để lấy nhanh bài có sẵn (gõ ô Khoa mục / Bài / Phạm vi cũng có gợi ý). Km điền vào Ca 1 / Ca 2 / Đêm (mỗi ô có số = 1 ca). Bài tính theo giờ (kê kích, tại chỗ) điền "Giờ cố định". Soạn xong bấm "Gán khóa mới".</p></div>
+      <div class="schedtools">
+        <button class="btn sm" id="addRow">+ Thêm dòng</button>
+        <button class="btn sm" id="schedBlank" title="Xoá lịch hiện tại, bắt đầu từ khung 3 đầu mục (I, II, III)">🗋 Soạn lịch trống</button>
+        <button class="btn sm" id="schedDates" title="Lấy ngày bắt đầu ở dòng đầu, xếp nối tiếp từng bài theo cột Số ngày">📅 Xếp ngày theo số ngày</button>
+        <button class="btn sm" id="schedSaveTpl" title="Lưu lịch đang soạn thành mẫu, hiện ở dòng Mẫu tự soạn phía trên">💾 Lưu làm mẫu</button>
+        <button class="btn sm pri" id="schedAssign" title="Tạo khóa mới mang lịch đang soạn">➜ Gán khóa mới</button>
+      </div>
+    </div>
+    <div class="assignbox" id="assignBox" hidden>
+      <b style="flex-basis:100%">Gán lịch đang soạn cho khóa mới</b>
+      <label class="f">Khóa<input type="text" id="asKhoa" placeholder="ví dụ 30 (HN)"></label>
+      <label class="f">Hạng<select id="asHang"><option>Bstđ</option><option>Bss</option><option>C1</option></select></label>
+      <label class="f" style="flex:1 1 180px">Giáo viên<input type="text" id="asGV"></label>
+      <label class="f">HV/lớp<input type="number" id="asLop" min="1" max="20" style="width:80px"></label>
+      <label class="row" style="gap:6px;flex-basis:100%;font-weight:600" id="asKeepWrap"><input type="checkbox" id="asKeep" checked> <span id="asKeepTx">Khóa đang mở trả về lịch như lúc mở (bỏ phần vừa soạn)</span></label>
+      <button class="btn pri" id="asGo" type="button">Tạo khóa mới với lịch này</button>
+      <button class="btn ghost" id="asCancel" type="button">Huỷ</button>
+    </div>
+    <datalist id="dlTen"></datalist><datalist id="dlBai"></datalist><datalist id="dlPv"></datalist>
+    <div style="display:none">
     </div>
     <div class="tbl-wrap"><table class="sched" id="schedTbl"></table></div>
   </div>
@@ -620,6 +669,21 @@ table.pt td.bd{border:1px solid #000}
     </div>
     <div class="tbl-wrap"><table class="fstbl crstbl" id="crsTbl"></table></div>
   </div>
+  <div class="card" id="dbCard">
+    <div class="row" style="justify-content:space-between">
+      <div><h2>Bộ nhớ &amp; dữ liệu</h2><p class="hint">Toàn bộ dữ liệu tool đang giữ trong trình duyệt và RAM. 🔒 không được xoá (mất khóa đang làm). ⚠ nên giữ (xoá thì mất cài đặt). ⚙ thu gọn được. 🧹 rác, xoá thoải mái. Nút Xoá cần bấm 2 lần.</p></div>
+      <div class="row">
+        <button class="btn sm" id="dbScan" type="button">⟳ Đo lại</button>
+        <button class="btn sm" id="dbJunk" type="button">🧹 Dọn rác</button>
+        <button class="btn sm pri" id="dbOpt" type="button">⚡ Tối ưu bộ nhớ</button>
+        <button class="btn sm" id="dbPersist" type="button" title="Xin trình duyệt không tự xoá dữ liệu khi máy đầy ổ">🔒 Giữ dữ liệu cố định</button>
+      </div>
+    </div>
+    <div id="dbWarn"></div>
+    <div class="dbtiles" id="dbTiles"></div>
+    <div class="tbl-wrap"><table class="fstbl dbtbl" id="dbTbl"></table></div>
+  </div>
+  <div id="dbView" hidden><div class="box"><div class="hd"><b id="dbVT" style="flex:1"></b><button class="btn sm" id="dbVDl" type="button">⬇ Tải JSON</button><button class="btn sm ghost" id="dbVX" type="button">✕ Đóng</button></div><pre id="dbVP"></pre></div></div>
   <div class="card" id="storeCard">
     <h2>Thư mục lưu trữ &amp; sao lưu</h2>
     <div class="fsnow" id="fsNow"></div>
@@ -2654,7 +2718,7 @@ window.SK = (function () {
     if (RESTORING) return;
     try {
       localStorage.setItem(KEY, JSON.stringify({ habits: H, draft: draftObj() }));
-    } catch (e) { /* bỏ qua */ }
+    } catch (e) { if (typeof saveFull === 'function') saveFull(e); }
     if (typeof autoBackupSoon === 'function') autoBackupSoon();
     if (typeof courseSaveSoon === 'function') courseSaveSoon();
   }
@@ -2715,8 +2779,9 @@ window.SK = (function () {
   })();
   if (!S.classes) { S.classes = {}; Object.keys(S.plates).forEach(function (k) { var r = S.plates[k]; if (r.names && r.names.length) S.classes['Lớp xe ' + C.plateFmt(k)] = { plates: [k], names: r.names.slice() }; }); }
 
-  var APP_VER = '4.3', APP_DATE = '10/12/2026';
+  var APP_VER = '4.4', APP_DATE = '18/12/2026';
   var CHANGELOG = [
+    ['4.4', '18/12/2026', 'Mục Bộ nhớ & dữ liệu (tab ⑤): đo bộ nhớ lưu, IndexedDB, RAM; liệt kê từng dữ liệu với loại 🔒 không được xoá / ⚠ nên giữ / ⚙ thu gọn / 🧹 rác; Xem, Xoá, Thu gọn, Gỡ DAT khóa cũ, Dọn rác, Tối ưu bộ nhớ, giữ dữ liệu cố định; tự dọn khi đầy để vẫn lưu được. Lịch dạy: ô Chọn bài nhanh mỗi dòng (theo hạng), gợi ý khi gõ Bài/Khoa mục/Phạm vi, nút ↑↓ đổi thứ tự, Soạn lịch trống, Xếp ngày theo số ngày, Lưu làm mẫu, Gán khóa mới.'],
     ['4.3', '10/12/2026', 'Thêm lịch Bstđ Khóa 28 (HN), GV H.C.Nam, kiểm tra 16/12/2026.'],
     ['4.2', '10/12/2026', 'File Excel đã xuất tách thành mục riêng ở tab ⑤: lọc theo thư mục khóa, tìm theo tên file, nút Làm mới, đếm số file.'],
     ['4.1', '10/12/2026', 'Mỗi mục có nút thu / bung (▾), bấm vào tiêu đề cũng được; tool nhớ mục nào đang mở. Mặc định thu gọn các mục chi tiết (theo từng xe, chạy đêm, phiên chạy, km từng ngày, lịch dạy, mốc khóa, biểu mẫu chấm, lưu trữ, thói quen, nhật ký, phiên bản). Nút Mở hết / Thu hết trên thanh tab cho tab đang xem. Bấm nút báo lỗi, đi tới mục nào thì mục đó tự bung.'],
@@ -3538,20 +3603,20 @@ window.SK = (function () {
         var done = kt && kt.tu < TODAY;
         return '<button class="btn sm' + (k === S.presetKey ? ' pri' : '') + '" data-preset="' + k + '" title="' + esc(P.ten + ' · ' + (P.course.giaoVien || '') + (kt ? ' · kiểm tra ' + C.fmtDMY(kt.tu) : '')) + '"' + (done ? ' style="opacity:.7"' : '') + '>K' + esc(P.course.khoa.replace(/\s*\(HN\)/, '')) + (kt ? ' · KT ' + C.fmtDM(kt.tu) : '') + '</button>';
       }).join('');
-    }).join('<span style="width:10px"></span>');
+    }).join('<span style="width:10px"></span>') + (typeof tplHtml === 'function' ? tplHtml() : '');
   }
   var COLS = [['tt', 'TT', ''], ['bai', 'Bài', ''], ['ten', 'Khoa mục tập', 'w-ten'], ['soNgay', 'Số ngày', ''], ['thu', 'Thứ', ''], ['tu', 'Từ ngày', 'w-d'], ['den', 'Đến ngày', 'w-d'],
     ['phamVi', 'Phạm vi thực tập', 'w-pv'], ['ca1', 'Ca 1 km', ''], ['ca2', 'Ca 2 km', ''], ['dem', 'Đêm km', ''], ['gio', 'Giờ cố định', '']];
   function renderSched() {
-    var h = '<thead><tr>' + COLS.map(function (c) { return '<th>' + c[1] + '</th>'; }).join('') + '<th>Vào sổ</th><th>Ngày</th><th></th></tr></thead><tbody>';
+    var h = '<thead><tr><th>Chọn nhanh</th>' + COLS.map(function (c) { return '<th>' + c[1] + '</th>'; }).join('') + '<th>Vào sổ</th><th>Ngày</th><th></th></tr></thead><tbody>';
     S.rows.forEach(function (r, i) {
       var hdr = C.isSectionHeader(r);
-      h += '<tr class="' + (hdr ? 'hdr' : '') + (!r.vaoSo ? ' off' : '') + '">' + COLS.map(function (c) {
+      h += '<tr class="' + (hdr ? 'hdr' : '') + (!r.vaoSo ? ' off' : '') + '">' + pickHtml(i) + COLS.map(function (c) {
         var v = r[c[0]]; if (c[0] === 'tu' || c[0] === 'den') v = v ? C.fmtDM(v) : '';
         if (v == null) v = '';
-        return '<td><input type="text" class="' + c[2] + '" data-i="' + i + '" data-f="' + c[0] + '" value="' + esc(v) + '" aria-label="' + c[1] + ' dòng ' + (i + 1) + '"' + (c[0] === 'ten' && r.ghiChu ? ' title="' + esc(r.ghiChu) + '"' : '') + '></td>';
+        return '<td><input type="text" class="' + c[2] + '"' + ({ ten: ' list="dlTen"', bai: ' list="dlBai"', phamVi: ' list="dlPv"' }[c[0]] || '') + ' data-i="' + i + '" data-f="' + c[0] + '" value="' + esc(v) + '" aria-label="' + c[1] + ' dòng ' + (i + 1) + '"' + (c[0] === 'ten' && r.ghiChu ? ' title="' + esc(r.ghiChu) + '"' : '') + '></td>';
       }).join('') + '<td style="text-align:center"><input type="checkbox" data-i="' + i + '" data-f="vaoSo" ' + (r.vaoSo ? 'checked' : '') + ' aria-label="Đưa dòng ' + (i + 1) + ' vào sổ"></td>' +
-        '<td class="num">' + (r.tu && !hdr ? C.nDays(r) : '') + '</td><td><button class="btn sm ghost" data-del="' + i + '" aria-label="Xoá dòng ' + (i + 1) + '">✕</button></td></tr>';
+        '<td class="num">' + (r.tu && !hdr ? C.nDays(r) : '') + '</td><td style="white-space:nowrap"><button class="mv" type="button" data-mv="-1" data-i="' + i + '"' + (i ? '' : ' disabled') + ' title="Đưa lên">↑</button><button class="mv" type="button" data-mv="1" data-i="' + i + '"' + (i < S.rows.length - 1 ? '' : ' disabled') + ' title="Đưa xuống">↓</button> <button class="btn sm ghost" data-del="' + i + '" aria-label="Xoá dòng ' + (i + 1) + '">✕</button></td></tr>';
     });
     $('#schedTbl').innerHTML = h + '</tbody>';
   }
@@ -4429,6 +4494,7 @@ window.SK = (function () {
     toast('heo', 'Đã lưu lớp "' + nm + '"', plates.length + ' xe (' + plates.map(C.plateFmt).join(', ') + '), ' + S.students.length + ' học viên. Lần sau nạp DAT của bất kỳ xe nào trong lớp, tool tự lấy danh sách này.');
   };
   $('#presetBox').addEventListener('click', function (e) {
+    if (tplClick(e)) return;
     var b = e.target.closest('[data-preset]'); if (!b) return;
     applyPreset(b.dataset.preset); if (S.course.hang !== S.hang) { S.hang = S.course.hang; syncReq(); }
     var P = C.PRESETS[b.dataset.preset];
@@ -4476,6 +4542,7 @@ window.SK = (function () {
   };
   $('#schedTbl').addEventListener('change', function (e) {
     var el = e.target, i = +el.dataset.i, f = el.dataset.f; if (!f) return;
+    if (f === 'pick') { if (el.value !== '') pickLesson(i, el.value); return; }
     var r = S.rows[i], y = S.course.nam;
     if (f === 'vaoSo') {
       r.vaoSo = el.checked;
@@ -4487,10 +4554,11 @@ window.SK = (function () {
       r[f] = d; if (f === 'tu' && (!r.den || r.den < d)) r.den = d;
     } else if (['soNgay', 'ca1', 'ca2', 'dem', 'gio'].indexOf(f) >= 0) r[f] = C.num(el.value);
     else r[f] = C.nfc(el.value);
+    if (f === 'ten') libFill(r);
     if (f === 'phamVi' && C.isCabin(r)) r.vaoSo = false;
     S.presetKey = null; renderSched(); recompute(); renderCourse();
   });
-  $('#schedTbl').addEventListener('click', function (e) { var b = e.target.closest('[data-del]'); if (!b) return; var r = S.rows.splice(+b.dataset.del, 1)[0]; act('Xoá dòng lịch', r.bai + ' ' + r.ten); renderSched(); recompute(); });
+  $('#schedTbl').addEventListener('click', function (e) { var mv = e.target.closest('[data-mv]'); if (mv) { schedMove(+mv.dataset.i, +mv.dataset.mv); return; } var b = e.target.closest('[data-del]'); if (!b) return; var r = S.rows.splice(+b.dataset.del, 1)[0]; act('Xoá dòng lịch', r.bai + ' ' + r.ten); renderSched(); recompute(); });
   $('#addRow').onclick = function () { var last = S.rows[S.rows.length - 1]; var tu = last && last.den ? C.addDays(last.den, 1) : TODAY; S.rows.push(C.scheduleRow({ tt: '', bai: '', ten: 'Bài mới', tu: tu, den: tu, phamVi: 'Sân tập lái CSHN', ca1: 0 })); renderSched(); recompute(); };
   function setMode(m) {
     if (m === 'dat' && !AN) toast('heo', 'Chưa có dữ liệu DAT', 'Nạp file DAT và danh sách học viên ở tab Lọc DAT; sổ sẽ tự chuyển sang số thực tế.', [{ t: 'Sang tab Lọc DAT', f: function () { go('dat'); } }]);
@@ -4763,7 +4831,7 @@ window.SK = (function () {
   function courseFlush() {
     if (!CUR) return Promise.resolve();
     var a = cIdx(), x = cFind(CUR, a); if (!x) { x = { id: CUR }; a.push(x); }
-    x.draft = draftObj(); x.t = Date.now(); x.nHV = S.students.length; x.nSes = S.sessions.length; x.nFiles = S.files.length;
+    x.draft = slimDraft(draftObj()); x.t = Date.now(); x.nHV = S.students.length; x.nSes = S.sessions.length; x.nFiles = S.files.length;
     cIdxSet(a); renderCrs();
     var sig = sesSig(); if (sig === SESV) return Promise.resolve();
     return cdb('readwrite', function (st) { return st.put({ id: CUR, files: S.files, sessions: S.sessions, dup: S.dup, t: Date.now() }, CUR); }).then(function () { SESV = sig; }).catch(function () { });
@@ -4909,6 +4977,327 @@ window.SK = (function () {
   $('#foldOpen').onclick = function () { foldAll(false); };
   $('#foldClose').onclick = function () { foldAll(true); };
 
+
+  /* ======================= v4.4 ======================= */
+  /* ---------- Thư viện bài (chọn nhanh khi soạn lịch) ---------- */
+  var LIB = [], TPLK = 'datso.tpl', SCHED_BASE = null;
+  function tplList() { try { var a = JSON.parse(localStorage.getItem(TPLK) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function tplSet(a) { try { localStorage.setItem(TPLK, JSON.stringify(a)); return true; } catch (e) { toast('cun', 'Không lưu được mẫu', 'Bộ nhớ trình duyệt đầy. Mở mục Bộ nhớ & dữ liệu để dọn.'); return false; } }
+  function libKey(r) { return [r.bai, r.ten, r.phamVi, r.ca1, r.ca2, r.dem, r.gio].join('|'); }
+  function buildLib() {
+    var seen = {}, out = [];
+    function add(r, hang, src) { if (!r || !r.ten) return; var k = hang + '|' + libKey(r); if (seen[k]) return; seen[k] = 1; out.push({ hang: hang, src: src, tt: r.tt, bai: r.bai, ten: r.ten, soNgay: r.soNgay, phamVi: r.phamVi, ca1: r.ca1, ca2: r.ca2, dem: r.dem, gio: r.gio, ghiChu: r.ghiChu, hdr: C.isSectionHeader(r) }); }
+    tplList().forEach(function (t) { (t.rows || []).forEach(function (r) { add(r, t.hang || 'Bstđ', 'tpl'); }); });
+    Object.keys(C.PRESETS).forEach(function (k) { var h = C.PRESETS[k].course.hang; try { C.presetRows(k).forEach(function (r) { add(r, h, 'preset'); }); } catch (e) { } });
+    LIB = out;
+    var uniq = function (f) { var m = {}; out.forEach(function (x) { if (x[f] != null && x[f] !== '') m[x[f]] = 1; }); return Object.keys(m).sort(function (a, b) { return a.localeCompare(b, 'vi', { numeric: true }); }); };
+    $('#dlTen').innerHTML = uniq('ten').map(function (v) { return '<option value="' + esc(v) + '">'; }).join('');
+    $('#dlBai').innerHTML = uniq('bai').map(function (v) { return '<option value="' + esc(v) + '">'; }).join('');
+    $('#dlPv').innerHTML = uniq('phamVi').map(function (v) { return '<option value="' + esc(v) + '">'; }).join('');
+  }
+  function libLabel(x) {
+    var km = [x.ca1, x.ca2].filter(function (v) { return v != null && v !== ''; }).join('/') + (x.dem ? ' +đêm ' + x.dem : '');
+    return (x.hdr ? x.tt + ' · ' : (x.bai ? x.bai + ' · ' : '')) + x.ten + (x.phamVi ? ' — ' + x.phamVi : '') + (km ? ' (' + km + ' km)' : x.gio ? ' (' + x.gio + 'h)' : '');
+  }
+  function pickHtml(i) {
+    var cur = (S.course && S.course.hang) || 'Bstđ', groups = [['tpl', 'Mẫu tự soạn'], [cur, 'Hạng ' + cur]].concat(['Bstđ', 'Bss', 'C1'].filter(function (h) { return h !== cur; }).map(function (h) { return [h, 'Hạng ' + h]; }));
+    return '<td><select class="pick" data-i="' + i + '" data-f="pick" aria-label="Chọn nhanh bài cho dòng ' + (i + 1) + '"><option value="">▾ Chọn bài…</option>' + groups.map(function (g) {
+      var it = LIB.map(function (x, j) { return [x, j]; }).filter(function (p) { return g[0] === 'tpl' ? p[0].src === 'tpl' : p[0].src !== 'tpl' && p[0].hang === g[0]; });
+      return it.length ? '<optgroup label="' + esc(g[1]) + '">' + it.map(function (p) { return '<option value="' + p[1] + '">' + esc(libLabel(p[0])) + '</option>'; }).join('') + '</optgroup>' : '';
+    }).join('') + '</select></td>';
+  }
+  function schedSnap() { return JSON.stringify({ rows: S.rows, moc: S.moc, presetKey: S.presetKey }); }
+  function schedUndoToast(title, body, snap) {
+    toast('heo', title, body, [{ t: 'Hoàn tác', f: function () { var o = JSON.parse(snap); S.rows = o.rows; S.moc = o.moc; S.presetKey = o.presetKey; renderSched(); recompute(); renderCourse(); } }], 9000);
+  }
+  function pickLesson(i, v) {
+    var L = LIB[+v], r = S.rows[i]; if (!L || !r) return;
+    var nr = C.scheduleRow({ id: r.id, tt: L.hdr ? L.tt : (r.tt || ''), bai: L.bai, ten: L.ten, soNgay: L.soNgay, thu: r.thu, tu: r.tu, den: r.den, phamVi: L.phamVi, ca1: L.ca1, ca2: L.ca2, dem: L.dem, gio: L.gio, ghiChu: L.ghiChu });
+    if (nr.tu && L.soNgay >= 1) nr.den = C.addDays(nr.tu, Math.round(L.soNgay) - 1);
+    if (nr.tu) nr.thu = C.thu(nr.tu);
+    S.rows[i] = nr; S.presetKey = null;
+    act('Chọn nhanh bài', (L.bai || L.tt || '') + ' ' + L.ten);
+    renderSched(); recompute(); renderCourse();
+    var tr = $$('#schedTbl tbody tr')[i]; if (tr) SK.hit(tr);
+  }
+  function libFill(r) {
+    var cur = S.course.hang, m = LIB.filter(function (x) { return x.ten === r.ten; }); if (!m.length) return;
+    var L = m.filter(function (x) { return x.hang === cur; })[0] || m[0];
+    if (!r.bai && L.bai) r.bai = L.bai; if (!r.phamVi && L.phamVi) r.phamVi = L.phamVi;
+    if (!r.ca1 && r.ca2 == null && r.dem == null && r.gio == null) { r.ca1 = L.ca1; r.ca2 = L.ca2; r.dem = L.dem; r.gio = L.gio; }
+    if (r.soNgay == null && L.soNgay != null) r.soNgay = L.soNgay;
+    if (L.hdr && !r.tt) r.tt = L.tt;
+  }
+  function schedMove(i, d) {
+    var j = i + d; if (j < 0 || j >= S.rows.length) return;
+    var t = S.rows[i]; S.rows[i] = S.rows[j]; S.rows[j] = t; S.presetKey = null;
+    renderSched(); recompute();
+    var b = $('#schedTbl [data-mv="' + d + '"][data-i="' + j + '"]'); if (b) b.focus();
+  }
+  $('#schedBlank').onclick = function () {
+    var snap = schedSnap(), y = S.course.nam || new Date().getFullYear(), d0 = TODAY;
+    var mk = function (o) { return C.scheduleRow(o); };
+    S.rows = [mk({ tt: 'I', bai: 'I', ten: 'Tập lái xe trên xe ô tô được kê kích', tu: d0, den: d0, phamVi: 'Sân tập lái CSHN', gio: 2 }),
+      mk({ tt: 'II', bai: 'II', ten: 'Tập lái xe trên sân tập lái', tu: d0, den: d0, phamVi: 'Sân tập lái CSHN' }),
+      mk({ tt: '1', bai: '', ten: '', tu: d0, den: d0, phamVi: 'Sân tập lái CSHN' }),
+      mk({ tt: 'III', bai: 'III', ten: 'Tập lái xe trên đường giao thông' }),
+      mk({ tt: '2', bai: '', ten: '', tu: d0, den: d0, phamVi: '' })];
+    S.moc = []; S.presetKey = null;
+    act('Soạn lịch trống', ''); renderSched(); recompute(); renderCourse();
+    unfoldCard($('#schedTbl').closest('.card'));
+    schedUndoToast('Đã mở khung lịch trống', 'Mỗi dòng có ô "Chọn bài…" để lấy nhanh bài, phạm vi, km có sẵn. Gõ ngày bắt đầu ở dòng đầu rồi bấm "Xếp ngày theo số ngày". Xong thì bấm "Gán khóa mới".', snap);
+  };
+  $('#schedDates').onclick = function () {
+    var start = null; S.rows.some(function (r) { if (r.tu) { start = r.tu; return true; } });
+    if (!start) { toast('cun', 'Chưa có ngày bắt đầu', 'Gõ ngày (dd/mm) vào ô Từ ngày của dòng đầu tiên rồi bấm lại.'); return; }
+    var snap = schedSnap(), cur = start, n = 0, sec = null;
+    S.rows.forEach(function (r) {
+      if (C.isSectionHeader(r)) { sec = r; r.tu = cur; r.den = cur; return; }
+      if (C.isCabin(r)) return;
+      if (r.soNgay == null || r.soNgay === '') { if (r.gio != null) { r.tu = cur; r.den = cur; r.thu = C.thu(cur); } return; }
+      var sn = +r.soNgay;
+      if (sn >= 1) { r.tu = cur; r.den = C.addDays(cur, Math.round(sn) - 1); cur = C.addDays(r.den, 1); }
+      else { r.tu = cur; r.den = cur; }
+      r.thu = C.thu(r.tu); n++;
+      if (sec) { if (!sec.tu || r.tu < sec.tu) sec.tu = r.tu; if (!sec.den || r.den > sec.den) sec.den = r.den; }
+    });
+    S.presetKey = null; act('Xếp ngày theo số ngày', n + ' bài'); renderSched(); recompute(); renderCourse();
+    schedUndoToast('Đã xếp ngày cho ' + n + ' bài', 'Bắt đầu ' + C.fmtDMY(start) + ', kết thúc ' + C.fmtDMY(C.addDays(cur, -1)) + '. Bài cabin và dòng không có số ngày giữ nguyên.', snap);
+  };
+  $('#schedSaveTpl').onclick = function () {
+    if (!S.rows.length) { toast('cun', 'Chưa có lịch', 'Soạn lịch trước.'); return; }
+    var c = S.course, a = tplList(), name = 'Mẫu ' + (c.hang || '') + ' K' + (c.khoa || '?') + (c.giaoVien ? ' · ' + c.giaoVien : '');
+    a = a.filter(function (t) { return t.ten !== name; });
+    a.unshift({ id: 't' + Date.now().toString(36), ten: name, hang: c.hang, t: Date.now(), course: { hang: c.hang, gioCa: c.gioCa, ca1: c.ca1, ca2: c.ca2, dem: c.dem, hvLop: c.hvLop, nam: c.nam }, rows: JSON.parse(JSON.stringify(S.rows)), moc: JSON.parse(JSON.stringify(S.moc || [])) });
+    if (!tplSet(a.slice(0, 30))) return;
+    buildLib(); renderCourse(); renderSched(); act('Lưu mẫu lịch', name);
+    SK.win('LƯU!', $('#schedSaveTpl')); toast('rong', 'Đã lưu mẫu', name + ' · ' + S.rows.length + ' dòng. Mẫu hiện ở dòng "Mẫu tự soạn" phía trên và trong ô Chọn bài.');
+  };
+  function tplHtml() {
+    var a = tplList(); if (!a.length) return '';
+    return '<span style="flex-basis:100%;height:0"></span><span class="tag" style="font-weight:700">Mẫu tự soạn</span>' + a.map(function (t) {
+      return '<span class="tplbtn"><button class="btn sm" data-tpl="' + esc(t.id) + '" title="' + esc(t.ten + ' · ' + (t.rows || []).length + ' dòng') + '">' + esc(t.ten.replace(/^Mẫu /, '')) + '</button><button class="tplx" data-tpldel="' + esc(t.id) + '" title="Xoá mẫu này (bấm 2 lần)">✕</button></span>';
+    }).join('');
+  }
+  var tplArm = null;
+  function tplClick(e) {
+    var b = e.target.closest('[data-tpl]'), x = e.target.closest('[data-tpldel]');
+    if (x) { e.stopPropagation(); var id = x.dataset.tpldel; if (tplArm !== id) { tplArm = id; x.textContent = 'xoá?'; SK.shake(x); setTimeout(function () { tplArm = null; renderCourse(); }, 3000); return true; } tplSet(tplList().filter(function (t) { return t.id !== id; })); tplArm = null; buildLib(); renderCourse(); renderSched(); toast('heo', 'Đã xoá mẫu', ''); return true; }
+    if (!b) return false;
+    var t = tplList().filter(function (y) { return y.id === b.dataset.tpl; })[0]; if (!t) return true;
+    var snap = schedSnap();
+    S.rows = (t.rows || []).map(function (r) { return C.scheduleRow(Object.assign({}, r, { id: 'r' + Math.random().toString(36).slice(2, 8) })); });
+    S.moc = JSON.parse(JSON.stringify(t.moc || [])); S.presetKey = null;
+    if (t.course) { ['hang', 'gioCa', 'ca1', 'ca2', 'dem'].forEach(function (k) { if (t.course[k] != null) S.course[k] = t.course[k]; }); if (S.course.hang !== S.hang) { S.hang = S.course.hang; syncReq(); } }
+    act('Nạp mẫu tự soạn', t.ten); renderCourse(); renderSched(); recompute();
+    schedUndoToast('Đã nạp ' + t.ten, 'Sửa ngày cho khóa mới rồi bấm "Gán khóa mới".', snap);
+    return true;
+  }
+  $('#schedAssign').onclick = function () {
+    var c = S.course, box = $('#assignBox');
+    if (!box.hidden) { box.hidden = true; return; }
+    $('#asKhoa').value = ''; $('#asHang').value = c.hang || 'Bstđ'; $('#asGV').value = c.giaoVien || ''; $('#asLop').value = c.hvLop || 5;
+    var changed = SCHED_BASE && SCHED_BASE !== JSON.stringify({ rows: S.rows, moc: S.moc });
+    $('#asKeepWrap').hidden = !changed; $('#asKeep').checked = !!changed;
+    box.hidden = false; $('#asKhoa').focus(); SK.hit(box);
+  };
+  $('#asCancel').onclick = function () { $('#assignBox').hidden = true; };
+  $('#asGo').onclick = function () {
+    var k = C.nfc($('#asKhoa').value).trim();
+    if (!k) { SK.shake($('#asKhoa')); toast('cun', 'Chưa có tên khóa', 'Gõ số khóa, ví dụ 30 (HN).'); return; }
+    if (!S.rows.length) { toast('cun', 'Chưa có lịch', 'Soạn lịch trước.'); return; }
+    var lop = Math.max(1, parseInt($('#asLop').value, 10) || S.course.hvLop || 5);
+    var course = Object.assign({}, S.course, { khoa: k, hang: $('#asHang').value, giaoVien: C.nfc($('#asGV').value).trim(), hvLop: lop, hvThuc: lop });
+    var rows = S.rows.map(function (r) { return Object.assign({}, r, { id: 'r' + Math.random().toString(36).slice(2, 8) }); }), moc = JSON.parse(JSON.stringify(S.moc || []));
+    if (!$('#asKeepWrap').hidden && $('#asKeep').checked && SCHED_BASE) { var o = JSON.parse(SCHED_BASE); S.rows = o.rows; S.moc = o.moc; S.presetKey = o.presetKey; }
+    save0();
+    var d = Object.assign({ students: [], z: [], hang: course.hang, course: course, rows: rows, moc: moc, presetKey: null, soMode: 'lich', kt: null, activeClass: null, soPlate: '', edits: {}, edAuto: S.edAuto }, globalsNow());
+    SK.progress(.15, 'Đang lưu khóa hiện tại');
+    courseFlush().then(function () {
+      var id = newId(), a = cIdx(); a.push({ id: id, t: Date.now(), draft: slimDraft(d), nHV: 0, nSes: 0 }); if (!cIdxSet(a)) return;
+      act('Gán lịch cho khóa mới', course.hang + ' K' + k);
+      try { sessionStorage.setItem('datso.assigned', course.hang + ' K' + k); } catch (e) { }
+      gotoCourse(id, d);
+    });
+  };
+
+  /* ---------- Bộ nhớ & dữ liệu ---------- */
+  var LS_LIMIT = 5000000, DB_ITEMS = [], dbArm = null, DBV = null, dbWarnT = 0;
+  var GLOBAL_KEYS = ['fleet', 'plates', 'classes', 'reqOver', 'alias', 'stdOpt', 'ao', 'migHead33'];
+  function slimDraft(d) { var o = Object.assign({}, d); GLOBAL_KEYS.forEach(function (k) { delete o[k]; }); return o; }
+  function lsChars(k) { var v = localStorage.getItem(k); return (k.length + (v ? v.length : 0)); }
+  function lsTotal() { var n = 0; for (var i = 0; i < localStorage.length; i++) n += lsChars(localStorage.key(i)); return n; }
+  function jlen(o) { try { return JSON.stringify(o).length; } catch (e) { return 0; } }
+  var LS_KNOWN = {
+    'datso.v1': ['Khóa đang mở + thói quen + sổ xe', 'lock', 'Bản làm việc hiện tại. Xoá là mất khóa đang mở.'],
+    'datso.courses': ['Danh sách khóa (lịch, HV, sửa tay)', 'lock', 'Mỗi khóa một mục, DAT của khóa nằm riêng ở IndexedDB.'],
+    'datso.active': ['Khóa đang mở', 'lock', ''],
+    'datso.ai': ['Kết nối Claude (khoá API)', 'keep', 'Xoá thì phải dán lại khoá API.'],
+    'datso.fs': ['Tuỳ chọn thư mục lưu', 'keep', 'Xoá thì về mặc định (tự sao lưu bật, xuất vào thư mục).'],
+    'datso.fold': ['Trạng thái thu/bung các mục', 'keep', 'Xoá thì các mục về mặc định.'],
+    'datso.fx': ['Bật/tắt hiệu ứng', 'keep', ''],
+    'datso.tpl': ['Mẫu lịch tự soạn', 'keep', 'Xoá là mất các mẫu đã lưu.']
+  };
+  function cachesP() { try { return window.caches ? caches.keys() : Promise.resolve([]); } catch (e) { return Promise.resolve([]); } }
+  function idbAll() { return cdb('readonly', function (st) { return st.getAll(); }).then(function (a) { return a || []; }, function () { return []; }); }
+  function dbScan() {
+    var est = navigator.storage && navigator.storage.estimate ? navigator.storage.estimate().catch(function () { return null; }) : Promise.resolve(null);
+    var per = navigator.storage && navigator.storage.persisted ? navigator.storage.persisted().catch(function () { return null; }) : Promise.resolve(null);
+    return Promise.all([est, per, idbAll(), cachesP()]).then(function (R) {
+      var e = R[0], persisted = R[1], recs = R[2], cks = R[3], it = [], idx = cIdx(), ids = {}, curV = 'datso-' + APP_VER;
+      idx.forEach(function (x) { ids[x.id] = x; });
+      // localStorage
+      var keys = []; for (var i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
+      keys.sort().forEach(function (k) {
+        var n = lsChars(k), kn = LS_KNOWN[k];
+        if (kn) it.push({ id: 'ls:' + k, ten: kn[0], noi: 'localStorage · ' + k, size: n * 2, lvl: kn[1], note: kn[2], acts: kn[1] === 'lock' ? ['view'] : ['view', 'del'] });
+        else if (/^datso\./.test(k)) it.push({ id: 'ls:' + k, ten: 'Dữ liệu cũ của tool không còn dùng', noi: 'localStorage · ' + k, size: n * 2, lvl: 'junk', note: 'Bản cũ để lại.', acts: ['view', 'del'] });
+        else it.push({ id: 'ls:' + k, ten: 'Không phải của tool', noi: 'localStorage · ' + k, size: n * 2, lvl: 'other', note: 'Tool không đụng tới.', acts: [] });
+        if (k === 'datso.v1') {
+          it.push({ id: 'log', sub: 1, ten: 'Nhật ký thao tác (' + H.log.length + ' dòng)', noi: 'trong datso.v1', size: jlen(H.log) * 2, lvl: H.log.length > 30 ? 'trim' : 'keep', note: 'Thu gọn giữ 30 dòng mới nhất.', acts: ['view', H.log.length > 30 ? 'trim' : null].filter(Boolean) });
+          it.push({ id: 'habits', sub: 1, ten: 'Thói quen tool đã học (' + Object.keys(H.counts).length + ' mục)', noi: 'trong datso.v1', size: (jlen(H.counts) + jlen(H.flags)) * 2, lvl: 'keep', note: 'Xoá thì tool học lại từ đầu.', acts: ['view', 'del'] });
+          it.push({ id: 'fleet', sub: 1, ten: 'Sổ xe, loại xe, lớp (dùng chung mọi khóa)', noi: 'trong datso.v1', size: (jlen(S.fleet) + jlen(S.plates) + jlen(S.classes)) * 2, lvl: 'lock', note: '', acts: ['view'] });
+          var orph = LB && LB.editOrphans ? LB.editOrphans.length : 0;
+          if (orph) it.push({ id: 'edorph', sub: 1, ten: orph + ' ô sửa tay không còn khớp dòng sổ', noi: 'trong datso.v1', size: jlen(LB.editOrphans.map(function (k) { return S.edits[k]; })) * 2, lvl: 'junk', note: 'Sổ đã dựng lại khác, các ô này không còn dùng.', acts: ['del'] });
+        }
+        if (k === 'datso.courses') {
+          var fat = idx.filter(function (x) { return x.draft && GLOBAL_KEYS.some(function (g) { return g in x.draft; }); });
+          if (fat.length) it.push({ id: 'slim', sub: 1, ten: fat.length + ' khóa còn chép trùng sổ xe/lớp', noi: 'trong datso.courses', size: fat.reduce(function (a, x) { return a + GLOBAL_KEYS.reduce(function (b, g) { return b + jlen(x.draft[g]); }, 0); }, 0) * 2, lvl: 'trim', note: 'Sổ xe dùng chung đã có ở khóa đang mở, bỏ bản chép trùng.', acts: ['trim'] });
+        }
+      });
+      // từng khóa
+      idx.forEach(function (x) {
+        var rec = recs.filter(function (r) { return r.id === x.id; })[0], ds = rec ? jlen(rec) * 2 : 0, cur = x.id === CUR;
+        it.push({ id: 'crs:' + x.id, ten: 'Khóa ' + cName(x) + (cur ? ' (đang mở)' : ''), noi: 'lịch: localStorage · DAT: IndexedDB', size: jlen(x.draft) * 2 + ds, lvl: cur ? 'lock' : 'keep',
+          note: (x.nFiles || 0) + ' file, ' + (x.nSes || 0) + ' phiên DAT (' + kb(ds) + ')' + (x.t ? ' · sửa ' + dt(x.t) : ''), acts: cur ? ['view'] : ['view', 'open', ds > 200 && (x.nSes || (rec && rec.sessions && rec.sessions.length)) ? 'undat' : null, 'delcrs'].filter(Boolean) });
+      });
+      recs.forEach(function (r) { if (!ids[r.id]) it.push({ id: 'idb:' + r.id, ten: 'DAT của khóa đã xoá', noi: 'IndexedDB · datso-courses', size: jlen(r) * 2, lvl: 'junk', note: (r.sessions || []).length + ' phiên, không còn khóa nào dùng.', acts: ['view', 'del'] }); });
+      // cache offline
+      cks.forEach(function (n) { if (!/^datso-/.test(n)) return; it.push({ id: 'cache:' + n, ten: n === curV ? 'Bản offline đang dùng (' + n.replace('datso-', 'v') + ')' : 'Bản offline cũ ' + n.replace('datso-', 'v'), noi: 'Cache Storage', size: null, lvl: n === curV ? 'lock' : 'junk', note: n === curV ? 'Để mở tool khi mất mạng.' : 'Phiên bản cũ, không còn dùng.', acts: n === curV ? [] : ['del'] }); });
+      // RAM
+      it.push({ id: 'undo', ten: 'Lịch sử hoàn tác sửa tay (' + (UNDO.length + REDO.length) + ' bước)', noi: 'RAM', size: (UNDO.concat(REDO).join('').length) * 2, lvl: UNDO.length + REDO.length ? 'junk' : 'keep', note: 'Xoá thì không hoàn tác được các lần sửa trước.', acts: UNDO.length + REDO.length ? ['del'] : [] });
+      it.push({ id: 'ram:ses', ten: 'Dữ liệu DAT đang mở (' + S.sessions.length + ' phiên, ' + S.files.length + ' file)', noi: 'RAM', size: jlen(S.sessions) * 2, lvl: 'lock', note: 'Gỡ ở tab ① bằng "Xoá hết file đã nạp".', acts: S.sessions.length ? ['view'] : [] });
+      it.push({ id: 'ram:so', ten: 'Sổ đã dựng (' + (LB ? LB.lines.length : 0) + ' dòng)', noi: 'RAM', size: LB ? jlen(LB.lines) * 2 : 0, lvl: 'lock', note: 'Tool tự dựng lại mỗi lần đổi số liệu.', acts: [] });
+      DB_ITEMS = it;
+      dbRender(e, persisted, recs);
+      return it;
+    });
+  }
+  function bar(p, warnAt, badAt) { p = Math.max(0, Math.min(1, p || 0)); return '<div class="dbbar' + (p >= badAt ? ' bad' : p >= warnAt ? ' warn' : '') + '"><i style="width:' + (p * 100).toFixed(1) + '%"></i></div>'; }
+  var LVL = { lock: '🔒 Không được xoá', keep: '⚠ Nên giữ', trim: '⚙ Thu gọn được', junk: '🧹 Rác, xoá được', other: '· Không phải của tool' };
+  function dbRender(e, persisted, recs) {
+    var ls = lsTotal(), lsP = ls / LS_LIMIT, idbB = recs.reduce(function (a, r) { return a + jlen(r) * 2; }, 0), mem = performance && performance.memory;
+    var junk = DB_ITEMS.filter(function (x) { return x.lvl === 'junk' && x.acts.indexOf('del') >= 0; }), jB = junk.reduce(function (a, x) { return a + (x.size || 0); }, 0);
+    var t = '';
+    t += '<div class="dbtile"><div class="k">Bộ nhớ lưu (localStorage)</div><div class="v">' + Math.round(lsP * 100) + '%</div>' + bar(lsP, .6, .85) + '<div class="s">' + ls.toLocaleString('vi-VN') + ' / ~5.000.000 ký tự. Đầy là không lưu được thao tác.</div></div>';
+    t += '<div class="dbtile"><div class="k">DAT các khóa (IndexedDB)</div><div class="v">' + kb(idbB) + '</div><div class="s">' + recs.length + ' khóa có dữ liệu DAT. Chỗ này rộng, ít khi đầy.</div></div>';
+    if (e && e.quota) t += '<div class="dbtile"><div class="k">Trình duyệt cấp cho tool</div><div class="v">' + kb(e.usage || 0) + '</div>' + bar((e.usage || 0) / e.quota, .7, .9) + '<div class="s">trên ' + kb(e.quota) + (persisted ? ' · 🔒 đã giữ cố định' : persisted === false ? ' · chưa giữ cố định' : '') + '</div></div>';
+    if (mem && mem.jsHeapSizeLimit) t += '<div class="dbtile"><div class="k">RAM tool đang dùng</div><div class="v">' + kb(mem.usedJSHeapSize) + '</div>' + bar(mem.usedJSHeapSize / mem.jsHeapSizeLimit, .6, .85) + '<div class="s">giới hạn ' + kb(mem.jsHeapSizeLimit) + (navigator.deviceMemory ? ' · máy có ~' + navigator.deviceMemory + ' GB RAM' : '') + '</div></div>';
+    else t += '<div class="dbtile"><div class="k">RAM</div><div class="v">' + (navigator.deviceMemory ? '~' + navigator.deviceMemory + ' GB' : '—') + '</div><div class="s">Trình duyệt này không cho đo RAM tool dùng (chỉ Chrome/Edge đo được).</div></div>';
+    t += '<div class="dbtile"><div class="k">Rác dọn được</div><div class="v">' + junk.length + ' mục</div><div class="s">' + kb(jB) + ' · bấm 🧹 Dọn rác</div></div>';
+    $('#dbTiles').innerHTML = t;
+    $('#dbJunk').textContent = '🧹 Dọn rác' + (junk.length ? ' (' + junk.length + ')' : ''); $('#dbJunk').disabled = !junk.length;
+    $('#dbPersist').hidden = !(navigator.storage && navigator.storage.persist) || persisted === true;
+    $('#dbWarn').innerHTML = lsP >= .85 ? '<div class="dbwarn">⚠ Bộ nhớ lưu gần đầy (' + Math.round(lsP * 100) + '%). Bấm ⚡ Tối ưu bộ nhớ, hoặc gỡ DAT / xoá các khóa cũ đã xong. Khi đầy, các thao tác mới sẽ không được lưu.</div>' : '';
+    var A = { view: 'Xem', del: 'Xoá', trim: 'Thu gọn', open: 'Mở khóa', undat: 'Gỡ DAT', delcrs: 'Xoá khóa' };
+    $('#dbTbl').innerHTML = '<tr><th>Dữ liệu</th><th>Nơi lưu</th><th class="n">Dung lượng</th><th>Loại</th><th>Ghi chú</th><th></th></tr>' + DB_ITEMS.map(function (x) {
+      return '<tr class="' + (x.sub ? 'dbsub' : '') + '"><td>' + esc(x.ten) + '</td><td class="hint" style="margin:0">' + esc(x.noi) + '</td><td class="n">' + (x.size == null ? '—' : kb(x.size)) + '</td><td><span class="dblv ' + x.lvl + '">' + LVL[x.lvl] + '</span></td><td class="hint" style="margin:0">' + esc(x.note || '') + '</td><td class="a">' +
+        x.acts.map(function (a) { var arm = dbArm === x.id + '|' + a; return '<button class="btn sm' + (a === 'view' || a === 'open' ? '' : ' ghost') + '" data-dbi="' + esc(x.id) + '" data-dba="' + a + '">' + (arm ? 'Bấm lần nữa' : A[a]) + '</button>'; }).join(' ') + '</td></tr>';
+    }).join('');
+  }
+  function dbViewShow(title, obj) {
+    var s; try { s = JSON.stringify(obj, null, 1); } catch (e) { s = String(obj); }
+    DBV = { title: title, s: s };
+    $('#dbVT').textContent = title + ' · ' + kb(s.length * 2); $('#dbVP').textContent = s.length > 40000 ? s.slice(0, 40000) + '\n… (còn ' + (s.length - 40000).toLocaleString('vi-VN') + ' ký tự, bấm Tải JSON để xem đủ)' : s;
+    $('#dbView').hidden = false;
+  }
+  $('#dbVX').onclick = function () { $('#dbView').hidden = true; };
+  $('#dbView').addEventListener('click', function (e) { if (e.target === this) this.hidden = true; });
+  $('#dbVDl').onclick = function () { if (DBV) saveBlobDownload(new Blob([DBV.s], { type: 'application/json' }), safeName(DBV.title) + '.json'); };
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('#dbView').hidden) $('#dbView').hidden = true; });
+  function dbDo(id, a) {
+    var x = DB_ITEMS.filter(function (y) { return y.id === id; })[0]; if (!x) return Promise.resolve();
+    var k = id.indexOf(':') > 0 ? id.slice(id.indexOf(':') + 1) : '';
+    if (a === 'view') {
+      if (id.indexOf('ls:') === 0) { var v = localStorage.getItem(k); var o; try { o = JSON.parse(v); } catch (er) { o = v; } if (k === 'datso.ai' && o && o.key) o = Object.assign({}, o, { key: '••••' + String(o.key).slice(-4) }); dbViewShow(k, o); }
+      else if (id === 'log') dbViewShow('Nhật ký thao tác', H.log);
+      else if (id === 'habits') dbViewShow('Thói quen', { counts: H.counts, flags: H.flags });
+      else if (id === 'fleet') dbViewShow('Sổ xe, loại xe, lớp', { fleet: S.fleet, plates: S.plates, classes: S.classes });
+      else if (id === 'ram:ses') dbViewShow('DAT đang mở', { files: S.files, sessions: S.sessions });
+      else if (id.indexOf('crs:') === 0 || id.indexOf('idb:') === 0) return cdb('readonly', function (st) { return st.get(k); }).catch(function () { return null; }).then(function (rec) { dbViewShow(x.ten, { lich: (cFind(k) || {}).draft, dat: rec }); });
+      return Promise.resolve();
+    }
+    if (a === 'open') { courseOpen(k); return Promise.resolve(); }
+    var p = Promise.resolve();
+    if (a === 'trim' && id === 'log') { H.log = H.log.slice(0, 30); save0(); renderHabits(); }
+    else if (a === 'trim' && id === 'slim') { var ix = cIdx(); ix.forEach(function (c) { if (c.draft) c.draft = slimDraft(c.draft); }); cIdxSet(ix); }
+    else if (a === 'del' && id.indexOf('ls:') === 0) { localStorage.removeItem(k); if (k === 'datso.tpl') { buildLib(); renderCourse(); renderSched(); } }
+    else if (a === 'del' && id === 'habits') { H.counts = {}; H.flags = {}; save0(); renderHabits(); }
+    else if (a === 'del' && id === 'edorph') { (LB.editOrphans || []).forEach(function (q) { delete S.edits[q]; }); save0(); recompute(); }
+    else if (a === 'del' && id === 'undo') { UNDO = []; REDO = []; if (LB) renderSo(); }
+    else if (a === 'del' && id.indexOf('idb:') === 0) p = cdb('readwrite', function (st) { return st.delete(k); });
+    else if (a === 'del' && id.indexOf('cache:') === 0) p = caches.delete(k);
+    else if (a === 'undat') p = cdb('readwrite', function (st) { return st.put({ id: k, files: [], sessions: [], dup: 0, t: Date.now() }, k); }).then(function () { var ix = cIdx(), c = cFind(k, ix); if (c) { c.nSes = 0; c.nFiles = 0; cIdxSet(ix); } renderCrs(); });
+    else if (a === 'delcrs') { courseDel(k); }
+    act('Bộ nhớ: ' + a, x.ten);
+    return p.catch(function () { });
+  }
+  $('#dbTbl').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-dba]'); if (!b) return;
+    var id = b.dataset.dbi, a = b.dataset.dba, key = id + '|' + a;
+    if (a !== 'view' && a !== 'open' && a !== 'trim' && dbArm !== key) { dbArm = key; b.textContent = 'Bấm lần nữa'; SK.shake(b); setTimeout(function () { if (dbArm === key) { dbArm = null; dbScan(); } }, 3500); return; }
+    dbArm = null;
+    var before = lsTotal();
+    dbDo(id, a).then(dbScan).then(function () { if (a !== 'view' && a !== 'open') { SK.hit(b); var fr = before - lsTotal(); toast('rong', 'Đã xử lý', DB_ITEMS.length + ' mục còn lại' + (fr > 0 ? ' · giải phóng ' + kb(fr * 2) + ' bộ nhớ lưu' : '') + '.'); } });
+  });
+  function dbJunkAll() {
+    var js = DB_ITEMS.filter(function (x) { return x.lvl === 'junk' && x.acts.indexOf('del') >= 0; });
+    return js.reduce(function (p, x) { return p.then(function () { return dbDo(x.id, 'del'); }); }, Promise.resolve()).then(function () { return js.length; });
+  }
+  $('#dbScan').onclick = function () { dbScan().then(function () { SK.hit($('#dbTiles')); }); };
+  $('#dbJunk').onclick = function () { var b0 = lsTotal(); dbScan().then(dbJunkAll).then(function (n) { return dbScan().then(function () { SK.win('SẠCH!', $('#dbTiles')); toast('rong', 'Đã dọn ' + n + ' mục rác', 'Bộ nhớ lưu giảm ' + kb(Math.max(0, b0 - lsTotal()) * 2) + '.'); }); }); };
+  $('#dbOpt').onclick = function () {
+    var b0 = lsTotal(), steps = [];
+    SK.progress(.1, 'Đang tối ưu bộ nhớ');
+    dbScan().then(dbJunkAll).then(function (n) {
+      if (n) steps.push('dọn ' + n + ' mục rác');
+      if (H.log.length > 30) { steps.push('nhật ký còn 30 dòng'); H.log = H.log.slice(0, 30); }
+      var ix = cIdx(), slim = 0; ix.forEach(function (c) { if (c.draft && GLOBAL_KEYS.some(function (g) { return g in c.draft; })) { c.draft = slimDraft(c.draft); slim++; } }); if (slim) { cIdxSet(ix); steps.push('bỏ sổ xe chép trùng ở ' + slim + ' khóa'); }
+      if (UNDO.length + REDO.length > 20) { UNDO = UNDO.slice(-20); REDO = []; steps.push('lịch sử hoàn tác còn 20 bước'); }
+      save0(); SK.progress(.7, 'Đang tối ưu bộ nhớ');
+      var pp = navigator.storage && navigator.storage.persist ? navigator.storage.persist().then(function (ok) { if (ok) steps.push('trình duyệt giữ dữ liệu cố định'); }, function () { }) : Promise.resolve();
+      return pp;
+    }).then(dbScan).then(function () {
+      SK.progress(1, 'Đã tối ưu'); SK.win('GỌN!', $('#dbTiles'));
+      toast('rong', 'Đã tối ưu bộ nhớ', (steps.length ? steps.join(', ') : 'Không có gì cần thu gọn') + '. Bộ nhớ lưu: ' + kb(b0 * 2) + ' → ' + kb(lsTotal() * 2) + '.', null, 8000);
+    });
+  };
+  $('#dbPersist').onclick = function () { navigator.storage.persist().then(function (ok) { toast(ok ? 'rong' : 'heo', ok ? 'Đã giữ dữ liệu cố định' : 'Trình duyệt chưa cho', ok ? 'Trình duyệt sẽ không tự xoá dữ liệu tool khi ổ đầy.' : 'Cài tool thành ứng dụng (nút Cài đặt trên thanh địa chỉ) rồi bấm lại.'); dbScan(); }); };
+  // chống tràn: lưu lỗi vì đầy thì tự dọn rồi lưu lại
+  function dbAutoFree() {
+    var freed = 0;
+    for (var i = localStorage.length - 1; i >= 0; i--) { var k = localStorage.key(i); if (/^datso\./.test(k) && !LS_KNOWN[k]) { freed += lsChars(k); localStorage.removeItem(k); } }
+    if (H.log.length > 20) { freed += jlen(H.log.slice(20)); H.log = H.log.slice(0, 20); }
+    try { var ix = cIdx(), b = jlen(ix); ix.forEach(function (c) { if (c.draft) c.draft = slimDraft(c.draft); }); localStorage.setItem(CK, JSON.stringify(ix)); freed += b - jlen(ix); } catch (e) { }
+    UNDO = UNDO.slice(-10); REDO = [];
+    return freed;
+  }
+  function saveFull(e) {
+    if (!e || !(e.name === 'QuotaExceededError' || e.code === 22 || e.code === 1014)) return;
+    dbAutoFree();
+    try { localStorage.setItem(KEY, JSON.stringify({ habits: H, draft: draftObj() })); toast('heo', 'Bộ nhớ lưu vừa đầy, tool đã tự dọn', 'Đã thu gọn nhật ký và bỏ dữ liệu trùng để lưu tiếp được.', [{ t: 'Xem bộ nhớ', f: function () { go('tq'); unfoldCard($('#dbCard')); $('#dbCard').scrollIntoView({ behavior: 'smooth' }); dbScan(); } }]); }
+    catch (e2) { if (Date.now() - dbWarnT > 60000) { dbWarnT = Date.now(); toast('cun', 'Bộ nhớ lưu đã đầy', 'Thao tác mới không lưu được. Gỡ DAT hoặc xoá khóa cũ trong mục Bộ nhớ & dữ liệu.', [{ t: 'Mở Bộ nhớ & dữ liệu', f: function () { go('tq'); unfoldCard($('#dbCard')); $('#dbCard').scrollIntoView({ behavior: 'smooth' }); dbScan(); } }], 12000); } }
+  }
+  function dbBoot() {
+    try { var ix = cIdx(), ch = 0; ix.forEach(function (c) { if (c.id !== CUR && c.draft && GLOBAL_KEYS.some(function (g) { return g in c.draft; })) { c.draft = slimDraft(c.draft); ch++; } }); if (ch) cIdxSet(ix); } catch (e) { }
+    SCHED_BASE = JSON.stringify({ rows: S.rows, moc: S.moc, presetKey: S.presetKey });
+    buildLib(); renderSched(); renderCourse();
+    try { var as = sessionStorage.getItem('datso.assigned'); if (as) { sessionStorage.removeItem('datso.assigned'); go('so'); toast('rong', 'Đã tạo khóa ' + as + ' với lịch vừa soạn', 'Nhập danh sách học viên, nạp DAT khi có. Khóa cũ vẫn ở ô chọn khóa trên đầu trang.', null, 9000); SK.win('XONG!', $('#crsSel')); } } catch (e) { }
+    if (lsTotal() / LS_LIMIT > .85) toast('cun', 'Bộ nhớ lưu gần đầy', 'Còn ít chỗ, thao tác có thể không lưu được.', [{ t: 'Tối ưu ngay', f: function () { go('tq'); unfoldCard($('#dbCard')); $('#dbOpt').click(); } }], 12000);
+    var opened = false; $('#dbCard').addEventListener('click', function () { if (!opened) { opened = true; dbScan(); } });
+    $$('nav.tabs [data-tab="tq"]').forEach(function (b) { b.addEventListener('click', function () { setTimeout(dbScan, 50); }); });
+  }
+
   /* ---------- Tab: vạch chạy theo tab, thẻ bật vào ---------- */
   function tabInk() { var ink = $('#tabInk'), b = $('nav.tabs [aria-selected="true"]'); if (!ink || !b) return; ink.style.left = b.offsetLeft + 'px'; ink.style.width = b.offsetWidth + 'px'; $('nav.tabs').classList.add('ink'); }
   function paneEnter(tab) { var p = $('[data-pane="' + tab + '"]'); if (!p || SK.off()) return; p.classList.remove('sk-enter'); void p.offsetWidth; p.classList.add('sk-enter'); clearTimeout(p._skt); p._skt = setTimeout(function () { p.classList.remove('sk-enter'); }, 900); }
@@ -4925,7 +5314,7 @@ window.SK = (function () {
   $('#todayLbl').textContent = 'Hôm nay ' + C.thu(TODAY) + ', ' + C.fmtDMY(TODAY);
   $('#hvText').value = S.students.join('\n'); $('#zText').value = S.z.join('\n');
   courseBoot();
-  syncReq(); renderCourse(); renderSched(); recompute(); tabInk(); renderCrs(); initFold(); courseRestore();
+  syncReq(); renderCourse(); renderSched(); recompute(); tabInk(); renderCrs(); initFold(); dbBoot(); courseRestore();
   try { if (sessionStorage.getItem('datso.newCourse')) { sessionStorage.removeItem('datso.newCourse'); go('so'); toast('rong', 'Đã tạo khóa mới', 'Chọn mẫu lịch (hoặc nạp lịch), nhập danh sách học viên và nạp DAT. Khóa cũ vẫn ở ô chọn khóa trên đầu trang.', null, 9000); } } catch (e) { }
   renderAiState();
   fsLoad().then(function () { renderStore(); setTimeout(backupReminder, 2500); if (fsReady() && fsOpt().auto && (fsOpt().lastBk || '').slice(0, 10) !== new Date().toISOString().slice(0, 10)) backupNow('tudong').catch(function () { }); });
