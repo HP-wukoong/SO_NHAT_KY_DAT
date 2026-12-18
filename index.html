@@ -676,6 +676,7 @@ table.pt td.bd{border:1px solid #000}
         <button class="btn sm" id="dbScan" type="button">⟳ Đo lại</button>
         <button class="btn sm" id="dbJunk" type="button">🧹 Dọn rác</button>
         <button class="btn sm pri" id="dbOpt" type="button">⚡ Tối ưu bộ nhớ</button>
+        <button class="btn sm" id="dbForeign" type="button" hidden title="Tải file sao lưu các dữ liệu này rồi xoá: localStorage, CSDL, cache của trang khác cùng địa chỉ">🗑 Xoá dữ liệu không phải của tool</button>
         <button class="btn sm" id="dbPersist" type="button" title="Xin trình duyệt không tự xoá dữ liệu khi máy đầy ổ">🔒 Giữ dữ liệu cố định</button>
       </div>
     </div>
@@ -2717,7 +2718,7 @@ window.SK = (function () {
   function save() {
     if (RESTORING) return;
     try {
-      localStorage.setItem(KEY, JSON.stringify({ habits: H, draft: draftObj() }));
+      localStorage.setItem(KEY, JSON.stringify({ t: Date.now(), habits: H, draft: draftObj() }));
     } catch (e) { if (typeof saveFull === 'function') saveFull(e); }
     if (typeof autoBackupSoon === 'function') autoBackupSoon();
     if (typeof courseSaveSoon === 'function') courseSaveSoon();
@@ -2779,8 +2780,9 @@ window.SK = (function () {
   })();
   if (!S.classes) { S.classes = {}; Object.keys(S.plates).forEach(function (k) { var r = S.plates[k]; if (r.names && r.names.length) S.classes['Lớp xe ' + C.plateFmt(k)] = { plates: [k], names: r.names.slice() }; }); }
 
-  var APP_VER = '4.4', APP_DATE = '18/12/2026';
+  var APP_VER = '4.5', APP_DATE = '18/12/2026';
   var CHANGELOG = [
+    ['4.5', '18/12/2026', 'Bộ nhớ đầy: liệt kê dữ liệu không phải của tool (trang khác cùng địa chỉ dùng chung bộ nhớ) kèm dung lượng, Xem / Tải về / Xoá từng mục, nút Xoá dữ liệu không phải của tool (tự tải file sao lưu trước khi xoá). Cảnh báo nêu rõ mục chiếm nhiều nhất. Đầy hẳn thì lưu tạm vào IndexedDB, dọn xong khôi phục được. Giới hạn đúng 5.242.880 ký tự.'],
     ['4.4', '18/12/2026', 'Mục Bộ nhớ & dữ liệu (tab ⑤): đo bộ nhớ lưu, IndexedDB, RAM; liệt kê từng dữ liệu với loại 🔒 không được xoá / ⚠ nên giữ / ⚙ thu gọn / 🧹 rác; Xem, Xoá, Thu gọn, Gỡ DAT khóa cũ, Dọn rác, Tối ưu bộ nhớ, giữ dữ liệu cố định; tự dọn khi đầy để vẫn lưu được. Lịch dạy: ô Chọn bài nhanh mỗi dòng (theo hạng), gợi ý khi gõ Bài/Khoa mục/Phạm vi, nút ↑↓ đổi thứ tự, Soạn lịch trống, Xếp ngày theo số ngày, Lưu làm mẫu, Gán khóa mới.'],
     ['4.3', '10/12/2026', 'Thêm lịch Bstđ Khóa 28 (HN), GV H.C.Nam, kiểm tra 16/12/2026.'],
     ['4.2', '10/12/2026', 'File Excel đã xuất tách thành mục riêng ở tab ⑤: lọc theo thư mục khóa, tìm theo tên file, nút Làm mới, đếm số file.'],
@@ -4841,7 +4843,18 @@ window.SK = (function () {
     var a = cIdx(); try { CUR = localStorage.getItem(CA); } catch (e) { }
     if (!CUR || !cFind(CUR, a)) { CUR = newId(); a.push({ id: CUR, t: Date.now(), draft: draftObj(), nHV: S.students.length }); cIdxSet(a); try { localStorage.setItem(CA, CUR); } catch (e) { } }
   }
+  function emergencyCheck() {
+    cdb('readonly', function (st) { return st.get('__v1'); }).then(function (r) {
+      if (!r || !r.draft) return;
+      if (r.t <= (saved.t || 0)) { cdb('readwrite', function (st) { return st.delete('__v1'); }).catch(function () { }); return; }
+      toast('heo', 'Có bản lưu tạm mới hơn', 'Lúc bộ nhớ đầy tool đã lưu tạm thao tác lúc ' + dt(r.t) + '. Dọn bộ nhớ xong bấm Khôi phục để lấy lại.', [{ t: 'Khôi phục', f: function () {
+        try { localStorage.setItem(KEY, JSON.stringify({ t: r.t, habits: r.habits, draft: r.draft })); } catch (e) { toast('cun', 'Bộ nhớ lưu vẫn đầy', 'Xoá dữ liệu không phải của tool trong mục Bộ nhớ & dữ liệu trước.'); return; }
+        cdb('readwrite', function (st) { return st.delete('__v1'); }).then(function () { RESTORING = true; location.reload(); });
+      } }], 20000);
+    }).catch(function () { });
+  }
   function courseRestore() {
+    emergencyCheck();
     var p = cdb('readonly', function (st) { return st.get(CUR); });
     return p.then(function (rec) {
       if (rec && rec.sessions && rec.sessions.length && !S.sessions.length) {
@@ -5122,7 +5135,7 @@ window.SK = (function () {
   };
 
   /* ---------- Bộ nhớ & dữ liệu ---------- */
-  var LS_LIMIT = 5000000, DB_ITEMS = [], dbArm = null, DBV = null, dbWarnT = 0;
+  var LS_LIMIT = 5242880, DB_ITEMS = [], dbArm = null, DBV = null, dbWarnT = 0;
   var GLOBAL_KEYS = ['fleet', 'plates', 'classes', 'reqOver', 'alias', 'stdOpt', 'ao', 'migHead33'];
   function slimDraft(d) { var o = Object.assign({}, d); GLOBAL_KEYS.forEach(function (k) { delete o[k]; }); return o; }
   function lsChars(k) { var v = localStorage.getItem(k); return (k.length + (v ? v.length : 0)); }
@@ -5143,16 +5156,16 @@ window.SK = (function () {
   function dbScan() {
     var est = navigator.storage && navigator.storage.estimate ? navigator.storage.estimate().catch(function () { return null; }) : Promise.resolve(null);
     var per = navigator.storage && navigator.storage.persisted ? navigator.storage.persisted().catch(function () { return null; }) : Promise.resolve(null);
-    return Promise.all([est, per, idbAll(), cachesP()]).then(function (R) {
-      var e = R[0], persisted = R[1], recs = R[2], cks = R[3], it = [], idx = cIdx(), ids = {}, curV = 'datso-' + APP_VER;
+    return Promise.all([est, per, idbAll(), cachesP(), idbDbs()]).then(function (R) {
+      var e = R[0], persisted = R[1], recs = R[2].filter(function (r) { return r && !/^__/.test(r.id); }), cks = R[3], dbs = R[4], it = [], idx = cIdx(), ids = {}, curV = 'datso-' + APP_VER;
       idx.forEach(function (x) { ids[x.id] = x; });
       // localStorage
       var keys = []; for (var i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
-      keys.sort().forEach(function (k) {
+      keys.sort(function (a, b) { return lsChars(b) - lsChars(a); }).forEach(function (k) {
         var n = lsChars(k), kn = LS_KNOWN[k];
         if (kn) it.push({ id: 'ls:' + k, ten: kn[0], noi: 'localStorage · ' + k, size: n * 2, lvl: kn[1], note: kn[2], acts: kn[1] === 'lock' ? ['view'] : ['view', 'del'] });
         else if (/^datso\./.test(k)) it.push({ id: 'ls:' + k, ten: 'Dữ liệu cũ của tool không còn dùng', noi: 'localStorage · ' + k, size: n * 2, lvl: 'junk', note: 'Bản cũ để lại.', acts: ['view', 'del'] });
-        else it.push({ id: 'ls:' + k, ten: 'Không phải của tool', noi: 'localStorage · ' + k, size: n * 2, lvl: 'other', note: 'Tool không đụng tới.', acts: [] });
+        else it.push({ id: 'ls:' + k, ten: 'Không phải của tool (' + guessApp(k) + ')', noi: 'localStorage · ' + k, size: n * 2, lvl: 'other', note: 'Của trang/tool khác cùng địa chỉ ' + location.host + ', dùng chung bộ nhớ lưu. Xoá được, tool này không cần.', acts: ['view', 'dl', 'del'] });
         if (k === 'datso.v1') {
           it.push({ id: 'log', sub: 1, ten: 'Nhật ký thao tác (' + H.log.length + ' dòng)', noi: 'trong datso.v1', size: jlen(H.log) * 2, lvl: H.log.length > 30 ? 'trim' : 'keep', note: 'Thu gọn giữ 30 dòng mới nhất.', acts: ['view', H.log.length > 30 ? 'trim' : null].filter(Boolean) });
           it.push({ id: 'habits', sub: 1, ten: 'Thói quen tool đã học (' + Object.keys(H.counts).length + ' mục)', noi: 'trong datso.v1', size: (jlen(H.counts) + jlen(H.flags)) * 2, lvl: 'keep', note: 'Xoá thì tool học lại từ đầu.', acts: ['view', 'del'] });
@@ -5173,6 +5186,8 @@ window.SK = (function () {
       });
       recs.forEach(function (r) { if (!ids[r.id]) it.push({ id: 'idb:' + r.id, ten: 'DAT của khóa đã xoá', noi: 'IndexedDB · datso-courses', size: jlen(r) * 2, lvl: 'junk', note: (r.sessions || []).length + ' phiên, không còn khóa nào dùng.', acts: ['view', 'del'] }); });
       // cache offline
+      dbs.forEach(function (n) { if (TOOL_IDB[n]) return; it.push({ id: 'xdb:' + n, ten: 'CSDL không phải của tool (' + n + ')', noi: 'IndexedDB · ' + n, size: null, lvl: 'other', note: 'Của trang/tool khác cùng địa chỉ. Xoá được.', acts: ['del'] }); });
+      cks.forEach(function (n) { if (!/^datso-/.test(n)) it.push({ id: 'cache:' + n, ten: 'Cache không phải của tool (' + n + ')', noi: 'Cache Storage', size: null, lvl: 'other', note: 'Của trang/tool khác cùng địa chỉ. Xoá được.', acts: ['del'] }); });
       cks.forEach(function (n) { if (!/^datso-/.test(n)) return; it.push({ id: 'cache:' + n, ten: n === curV ? 'Bản offline đang dùng (' + n.replace('datso-', 'v') + ')' : 'Bản offline cũ ' + n.replace('datso-', 'v'), noi: 'Cache Storage', size: null, lvl: n === curV ? 'lock' : 'junk', note: n === curV ? 'Để mở tool khi mất mạng.' : 'Phiên bản cũ, không còn dùng.', acts: n === curV ? [] : ['del'] }); });
       // RAM
       it.push({ id: 'undo', ten: 'Lịch sử hoàn tác sửa tay (' + (UNDO.length + REDO.length) + ' bước)', noi: 'RAM', size: (UNDO.concat(REDO).join('').length) * 2, lvl: UNDO.length + REDO.length ? 'junk' : 'keep', note: 'Xoá thì không hoàn tác được các lần sửa trước.', acts: UNDO.length + REDO.length ? ['del'] : [] });
@@ -5184,12 +5199,12 @@ window.SK = (function () {
     });
   }
   function bar(p, warnAt, badAt) { p = Math.max(0, Math.min(1, p || 0)); return '<div class="dbbar' + (p >= badAt ? ' bad' : p >= warnAt ? ' warn' : '') + '"><i style="width:' + (p * 100).toFixed(1) + '%"></i></div>'; }
-  var LVL = { lock: '🔒 Không được xoá', keep: '⚠ Nên giữ', trim: '⚙ Thu gọn được', junk: '🧹 Rác, xoá được', other: '· Không phải của tool' };
+  var LVL = { lock: '🔒 Không được xoá', keep: '⚠ Nên giữ', trim: '⚙ Thu gọn được', junk: '🧹 Rác, xoá được', other: '✖ Không phải của tool' };
   function dbRender(e, persisted, recs) {
     var ls = lsTotal(), lsP = ls / LS_LIMIT, idbB = recs.reduce(function (a, r) { return a + jlen(r) * 2; }, 0), mem = performance && performance.memory;
     var junk = DB_ITEMS.filter(function (x) { return x.lvl === 'junk' && x.acts.indexOf('del') >= 0; }), jB = junk.reduce(function (a, x) { return a + (x.size || 0); }, 0);
     var t = '';
-    t += '<div class="dbtile"><div class="k">Bộ nhớ lưu (localStorage)</div><div class="v">' + Math.round(lsP * 100) + '%</div>' + bar(lsP, .6, .85) + '<div class="s">' + ls.toLocaleString('vi-VN') + ' / ~5.000.000 ký tự. Đầy là không lưu được thao tác.</div></div>';
+    t += '<div class="dbtile"><div class="k">Bộ nhớ lưu (localStorage)</div><div class="v">' + Math.round(lsP * 100) + '%</div>' + bar(lsP, .6, .85) + '<div class="s">' + ls.toLocaleString('vi-VN') + ' / 5.242.880 ký tự. Đầy là không lưu được thao tác.</div></div>';
     t += '<div class="dbtile"><div class="k">DAT các khóa (IndexedDB)</div><div class="v">' + kb(idbB) + '</div><div class="s">' + recs.length + ' khóa có dữ liệu DAT. Chỗ này rộng, ít khi đầy.</div></div>';
     if (e && e.quota) t += '<div class="dbtile"><div class="k">Trình duyệt cấp cho tool</div><div class="v">' + kb(e.usage || 0) + '</div>' + bar((e.usage || 0) / e.quota, .7, .9) + '<div class="s">trên ' + kb(e.quota) + (persisted ? ' · 🔒 đã giữ cố định' : persisted === false ? ' · chưa giữ cố định' : '') + '</div></div>';
     if (mem && mem.jsHeapSizeLimit) t += '<div class="dbtile"><div class="k">RAM tool đang dùng</div><div class="v">' + kb(mem.usedJSHeapSize) + '</div>' + bar(mem.usedJSHeapSize / mem.jsHeapSizeLimit, .6, .85) + '<div class="s">giới hạn ' + kb(mem.jsHeapSizeLimit) + (navigator.deviceMemory ? ' · máy có ~' + navigator.deviceMemory + ' GB RAM' : '') + '</div></div>';
@@ -5198,11 +5213,16 @@ window.SK = (function () {
     $('#dbTiles').innerHTML = t;
     $('#dbJunk').textContent = '🧹 Dọn rác' + (junk.length ? ' (' + junk.length + ')' : ''); $('#dbJunk').disabled = !junk.length;
     $('#dbPersist').hidden = !(navigator.storage && navigator.storage.persist) || persisted === true;
-    $('#dbWarn').innerHTML = lsP >= .85 ? '<div class="dbwarn">⚠ Bộ nhớ lưu gần đầy (' + Math.round(lsP * 100) + '%). Bấm ⚡ Tối ưu bộ nhớ, hoặc gỡ DAT / xoá các khóa cũ đã xong. Khi đầy, các thao tác mới sẽ không được lưu.</div>' : '';
-    var A = { view: 'Xem', del: 'Xoá', trim: 'Thu gọn', open: 'Mở khóa', undat: 'Gỡ DAT', delcrs: 'Xoá khóa' };
+    var fk = foreignLs(), fC = fk.reduce(function (a, k) { return a + lsChars(k); }, 0), top = [];
+    for (var ti = 0; ti < localStorage.length; ti++) top.push(localStorage.key(ti));
+    top = top.sort(function (a, b) { return lsChars(b) - lsChars(a); }).slice(0, 3).map(function (k) { return '<b>' + esc(k) + '</b> ' + Math.round(lsChars(k) / ls * 100) + '%' + (/^datso\./.test(k) ? '' : ' (không phải của tool)'); });
+    $('#dbWarn').innerHTML = lsP >= .8 ? '<div class="dbwarn">⚠ Bộ nhớ lưu ' + (lsP >= 1 ? 'đã đầy' : 'gần đầy') + ' (' + Math.round(lsP * 100) + '%). Chiếm nhiều nhất: ' + top.join(', ') + '.' + (fC > ls * .3 ? ' Phần lớn là dữ liệu <u>không phải của tool</u> (trang khác cùng địa chỉ ' + esc(location.host) + '): bấm nút "🗑 Xoá dữ liệu không phải của tool".' : ' Bấm ⚡ Tối ưu bộ nhớ, gỡ DAT hoặc xoá các khóa cũ đã xong.') + '</div>' : '';
+    $('#dbForeign').hidden = !fk.length && !DB_ITEMS.some(function (x) { return x.lvl === 'other' && x.acts.length; });
+    if (!fwArm) $('#dbForeign').textContent = '🗑 Xoá dữ liệu không phải của tool' + (fk.length ? ' (' + kb(fC * 2) + ')' : '');
+    var A = { view: 'Xem', dl: 'Tải về', del: 'Xoá', trim: 'Thu gọn', open: 'Mở khóa', undat: 'Gỡ DAT', delcrs: 'Xoá khóa' };
     $('#dbTbl').innerHTML = '<tr><th>Dữ liệu</th><th>Nơi lưu</th><th class="n">Dung lượng</th><th>Loại</th><th>Ghi chú</th><th></th></tr>' + DB_ITEMS.map(function (x) {
       return '<tr class="' + (x.sub ? 'dbsub' : '') + '"><td>' + esc(x.ten) + '</td><td class="hint" style="margin:0">' + esc(x.noi) + '</td><td class="n">' + (x.size == null ? '—' : kb(x.size)) + '</td><td><span class="dblv ' + x.lvl + '">' + LVL[x.lvl] + '</span></td><td class="hint" style="margin:0">' + esc(x.note || '') + '</td><td class="a">' +
-        x.acts.map(function (a) { var arm = dbArm === x.id + '|' + a; return '<button class="btn sm' + (a === 'view' || a === 'open' ? '' : ' ghost') + '" data-dbi="' + esc(x.id) + '" data-dba="' + a + '">' + (arm ? 'Bấm lần nữa' : A[a]) + '</button>'; }).join(' ') + '</td></tr>';
+        x.acts.map(function (a) { var arm = dbArm === x.id + '|' + a; return '<button class="btn sm' + (a === 'view' || a === 'open' || a === 'dl' ? '' : ' ghost') + '" data-dbi="' + esc(x.id) + '" data-dba="' + a + '">' + (arm ? 'Bấm lần nữa' : A[a]) + '</button>'; }).join(' ') + '</td></tr>';
     }).join('');
   }
   function dbViewShow(title, obj) {
@@ -5228,6 +5248,8 @@ window.SK = (function () {
       return Promise.resolve();
     }
     if (a === 'open') { courseOpen(k); return Promise.resolve(); }
+    if (a === 'dl') { foreignBackup([k]); return Promise.resolve(); }
+    if (a === 'del' && id.indexOf('xdb:') === 0) { act('Bộ nhớ: xoá CSDL', k); return idbDrop(k); }
     var p = Promise.resolve();
     if (a === 'trim' && id === 'log') { H.log = H.log.slice(0, 30); save0(); renderHabits(); }
     else if (a === 'trim' && id === 'slim') { var ix = cIdx(); ix.forEach(function (c) { if (c.draft) c.draft = slimDraft(c.draft); }); cIdxSet(ix); }
@@ -5245,10 +5267,10 @@ window.SK = (function () {
   $('#dbTbl').addEventListener('click', function (e) {
     var b = e.target.closest('[data-dba]'); if (!b) return;
     var id = b.dataset.dbi, a = b.dataset.dba, key = id + '|' + a;
-    if (a !== 'view' && a !== 'open' && a !== 'trim' && dbArm !== key) { dbArm = key; b.textContent = 'Bấm lần nữa'; SK.shake(b); setTimeout(function () { if (dbArm === key) { dbArm = null; dbScan(); } }, 3500); return; }
+    if (a !== 'view' && a !== 'open' && a !== 'trim' && a !== 'dl' && dbArm !== key) { dbArm = key; b.textContent = 'Bấm lần nữa'; SK.shake(b); setTimeout(function () { if (dbArm === key) { dbArm = null; dbScan(); } }, 3500); return; }
     dbArm = null;
     var before = lsTotal();
-    dbDo(id, a).then(dbScan).then(function () { if (a !== 'view' && a !== 'open') { SK.hit(b); var fr = before - lsTotal(); toast('rong', 'Đã xử lý', DB_ITEMS.length + ' mục còn lại' + (fr > 0 ? ' · giải phóng ' + kb(fr * 2) + ' bộ nhớ lưu' : '') + '.'); } });
+    dbDo(id, a).then(dbScan).then(function () { if (a !== 'view' && a !== 'open' && a !== 'dl') { SK.hit(b); var fr = before - lsTotal(); toast('rong', 'Đã xử lý', DB_ITEMS.length + ' mục còn lại' + (fr > 0 ? ' · giải phóng ' + kb(fr * 2) + ' bộ nhớ lưu' : '') + '.'); } });
   });
   function dbJunkAll() {
     var js = DB_ITEMS.filter(function (x) { return x.lvl === 'junk' && x.acts.indexOf('del') >= 0; });
@@ -5285,8 +5307,9 @@ window.SK = (function () {
   function saveFull(e) {
     if (!e || !(e.name === 'QuotaExceededError' || e.code === 22 || e.code === 1014)) return;
     dbAutoFree();
-    try { localStorage.setItem(KEY, JSON.stringify({ habits: H, draft: draftObj() })); toast('heo', 'Bộ nhớ lưu vừa đầy, tool đã tự dọn', 'Đã thu gọn nhật ký và bỏ dữ liệu trùng để lưu tiếp được.', [{ t: 'Xem bộ nhớ', f: function () { go('tq'); unfoldCard($('#dbCard')); $('#dbCard').scrollIntoView({ behavior: 'smooth' }); dbScan(); } }]); }
-    catch (e2) { if (Date.now() - dbWarnT > 60000) { dbWarnT = Date.now(); toast('cun', 'Bộ nhớ lưu đã đầy', 'Thao tác mới không lưu được. Gỡ DAT hoặc xoá khóa cũ trong mục Bộ nhớ & dữ liệu.', [{ t: 'Mở Bộ nhớ & dữ liệu', f: function () { go('tq'); unfoldCard($('#dbCard')); $('#dbCard').scrollIntoView({ behavior: 'smooth' }); dbScan(); } }], 12000); } }
+    try { localStorage.setItem(KEY, JSON.stringify({ t: Date.now(), habits: H, draft: draftObj() })); toast('heo', 'Bộ nhớ lưu vừa đầy, tool đã tự dọn', 'Đã thu gọn nhật ký và bỏ dữ liệu trùng để lưu tiếp được.', [{ t: 'Xem bộ nhớ', f: function () { go('tq'); unfoldCard($('#dbCard')); $('#dbCard').scrollIntoView({ behavior: 'smooth' }); dbScan(); } }]); }
+    catch (e2) { try { cdb('readwrite', function (st) { return st.put({ id: '__v1', t: Date.now(), habits: H, draft: draftObj() }, '__v1'); }).catch(function () { }); } catch (e3) { }
+      if (Date.now() - dbWarnT > 60000) { dbWarnT = Date.now(); toast('cun', 'Bộ nhớ lưu đã đầy', 'Tool đang lưu tạm vào IndexedDB để không mất thao tác. Vào mục Bộ nhớ & dữ liệu xoá dữ liệu không phải của tool hoặc gỡ DAT khóa cũ.', [{ t: 'Mở Bộ nhớ & dữ liệu', f: function () { go('tq'); unfoldCard($('#dbCard')); $('#dbCard').scrollIntoView({ behavior: 'smooth' }); dbScan(); } }], 12000); } }
   }
   function dbBoot() {
     try { var ix = cIdx(), ch = 0; ix.forEach(function (c) { if (c.id !== CUR && c.draft && GLOBAL_KEYS.some(function (g) { return g in c.draft; })) { c.draft = slimDraft(c.draft); ch++; } }); if (ch) cIdxSet(ix); } catch (e) { }
@@ -5297,6 +5320,44 @@ window.SK = (function () {
     var opened = false; $('#dbCard').addEventListener('click', function () { if (!opened) { opened = true; dbScan(); } });
     $$('nav.tabs [data-tab="tq"]').forEach(function (b) { b.addEventListener('click', function () { setTimeout(dbScan, 50); }); });
   }
+
+
+  /* ---------- v4.5: dữ liệu không phải của tool (cùng địa chỉ web nên dùng chung bộ nhớ) ---------- */
+  var TOOL_IDB = { 'datso-courses': 1, 'datso-fs': 1 };
+  function guessApp(k) { var m = /^([A-Za-z0-9]+)[._:\-\/]/.exec(k); return m ? m[1] : k.slice(0, 18); }
+  function foreignLs() { var a = []; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (!/^datso\./.test(k)) a.push(k); } return a; }
+  function idbDbs() { try { return indexedDB.databases ? indexedDB.databases().then(function (a) { return (a || []).map(function (d) { return d.name; }).filter(Boolean); }, function () { return []; }) : Promise.resolve([]); } catch (e) { return Promise.resolve([]); } }
+  function idbDrop(name) { return new Promise(function (res) { try { var rq = indexedDB.deleteDatabase(name); rq.onsuccess = rq.onerror = function () { res(); }; rq.onblocked = function () { setTimeout(res, 800); }; } catch (e) { res(); } }); }
+  function foreignBackup(keys) {
+    if (!keys.length) return;
+    var o = { app: 'datso', kind: 'foreign-backup', time: new Date().toISOString(), origin: location.origin, data: {} };
+    keys.forEach(function (k) { o.data[k] = localStorage.getItem(k); });
+    saveBlobDownload(new Blob([JSON.stringify(o)], { type: 'application/json' }), 'SaoLuu_du_lieu_tool_khac_' + stamp() + '.json');
+  }
+  function foreignWipe() {
+    var ks = foreignLs(), b0 = lsTotal();
+    foreignBackup(ks);
+    ks.forEach(function (k) { localStorage.removeItem(k); });
+    return Promise.all([idbDbs(), cachesP()]).then(function (R) {
+      var dbs = R[0].filter(function (n) { return !TOOL_IDB[n]; }), cs = R[1].filter(function (n) { return !/^datso-/.test(n); });
+      return Promise.all(dbs.map(idbDrop).concat(cs.map(function (n) { return caches.delete(n).catch(function () { }); }))).then(function () {
+        save0(); act('Xoá dữ liệu không phải của tool', ks.length + ' khoá, ' + dbs.length + ' CSDL, ' + cs.length + ' cache');
+        return { ls: ks.length, db: dbs.length, cache: cs.length, freed: b0 - lsTotal() };
+      });
+    });
+  }
+  var fwArm = false;
+  $('#dbForeign').onclick = function () {
+    var b = this;
+    if (!fwArm) { fwArm = true; b.textContent = 'Bấm lần nữa: sao lưu ra file rồi xoá'; SK.shake(b); setTimeout(function () { fwArm = false; dbScan(); }, 4000); return; }
+    fwArm = false; SK.progress(.2, 'Đang xoá dữ liệu không phải của tool');
+    foreignWipe().then(function (r) {
+      return dbScan().then(function () {
+        SK.progress(1, 'Đã xoá'); SK.win('SẠCH!', $('#dbTiles'));
+        toast('rong', 'Đã xoá dữ liệu không phải của tool', r.ls + ' khoá localStorage (đã tải file sao lưu), ' + r.db + ' CSDL, ' + r.cache + ' cache. Giải phóng ' + kb(Math.max(0, r.freed) * 2) + ' bộ nhớ lưu.', null, 9000);
+      });
+    });
+  };
 
   /* ---------- Tab: vạch chạy theo tab, thẻ bật vào ---------- */
   function tabInk() { var ink = $('#tabInk'), b = $('nav.tabs [aria-selected="true"]'); if (!ink || !b) return; ink.style.left = b.offsetLeft + 'px'; ink.style.width = b.offsetWidth + 'px'; $('nav.tabs').classList.add('ink'); }
