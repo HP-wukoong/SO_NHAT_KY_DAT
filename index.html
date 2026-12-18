@@ -677,6 +677,7 @@ table.pt td.bd{border:1px solid #000}
         <button class="btn sm" id="dbJunk" type="button">🧹 Dọn rác</button>
         <button class="btn sm pri" id="dbOpt" type="button">⚡ Tối ưu bộ nhớ</button>
         <button class="btn sm" id="dbForeign" type="button" hidden title="Tải file sao lưu các dữ liệu này rồi xoá: localStorage, CSDL, cache của trang khác cùng địa chỉ">🗑 Xoá dữ liệu không phải của tool</button>
+        <button class="btn sm" id="dbFRest" type="button" title="Chọn file SaoLuu_du_lieu_tool_khac_….json (trong thư mục Tải về) để ghi trả dữ liệu đã xoá">↥ Khôi phục dữ liệu đã xoá…</button><input type="file" id="dbFFile" accept=".json,application/json" hidden>
         <button class="btn sm" id="dbPersist" type="button" title="Xin trình duyệt không tự xoá dữ liệu khi máy đầy ổ">🔒 Giữ dữ liệu cố định</button>
       </div>
     </div>
@@ -2780,8 +2781,9 @@ window.SK = (function () {
   })();
   if (!S.classes) { S.classes = {}; Object.keys(S.plates).forEach(function (k) { var r = S.plates[k]; if (r.names && r.names.length) S.classes['Lớp xe ' + C.plateFmt(k)] = { plates: [k], names: r.names.slice() }; }); }
 
-  var APP_VER = '4.5', APP_DATE = '18/12/2026';
+  var APP_VER = '4.6', APP_DATE = '18/12/2026';
   var CHANGELOG = [
+    ['4.6', '18/12/2026', 'Khôi phục dữ liệu tool khác đã xoá từ file SaoLuu_du_lieu_tool_khac_….json (nút ↥ Khôi phục dữ liệu đã xoá ở mục Bộ nhớ & dữ liệu, hoặc nút khôi phục từ file ở mục Thư mục lưu trữ).'],
     ['4.5', '18/12/2026', 'Bộ nhớ đầy: liệt kê dữ liệu không phải của tool (trang khác cùng địa chỉ dùng chung bộ nhớ) kèm dung lượng, Xem / Tải về / Xoá từng mục, nút Xoá dữ liệu không phải của tool (tự tải file sao lưu trước khi xoá). Cảnh báo nêu rõ mục chiếm nhiều nhất. Đầy hẳn thì lưu tạm vào IndexedDB, dọn xong khôi phục được. Giới hạn đúng 5.242.880 ký tự.'],
     ['4.4', '18/12/2026', 'Mục Bộ nhớ & dữ liệu (tab ⑤): đo bộ nhớ lưu, IndexedDB, RAM; liệt kê từng dữ liệu với loại 🔒 không được xoá / ⚠ nên giữ / ⚙ thu gọn / 🧹 rác; Xem, Xoá, Thu gọn, Gỡ DAT khóa cũ, Dọn rác, Tối ưu bộ nhớ, giữ dữ liệu cố định; tự dọn khi đầy để vẫn lưu được. Lịch dạy: ô Chọn bài nhanh mỗi dòng (theo hạng), gợi ý khi gõ Bài/Khoa mục/Phạm vi, nút ↑↓ đổi thứ tự, Soạn lịch trống, Xếp ngày theo số ngày, Lưu làm mẫu, Gán khóa mới.'],
     ['4.3', '10/12/2026', 'Thêm lịch Bstđ Khóa 28 (HN), GV H.C.Nam, kiểm tra 16/12/2026.'],
@@ -3246,6 +3248,7 @@ window.SK = (function () {
   $('#exQ').oninput = function () { drawTables(); };
   $('#exReload').onclick = function () { renderStore(); SK.hit(this); };
   function restoreObj(obj, from) {
+    if (obj && obj.app === 'datso' && obj.kind === 'foreign-backup') { foreignRestore(obj, from); return; }
     if (!obj || obj.app !== 'datso' || !obj.data) { toast('cun', 'File không đúng', 'Đây không phải file sao lưu của tool Sổ DAT.'); return; }
     var info = (obj.hang || '') + (obj.khoa ? ' K' + obj.khoa : '') + ' · lưu lúc ' + dt(obj.time);
     toast('cop', 'Khôi phục bản sao lưu?', from + ' (' + info + '). Dữ liệu hiện tại sẽ được sao lưu trước rồi thay bằng bản này.', [{ t: 'Khôi phục', f: function () {
@@ -5358,6 +5361,26 @@ window.SK = (function () {
       });
     });
   };
+
+
+  /* ---------- v4.6: khôi phục dữ liệu tool khác từ file sao lưu ---------- */
+  function foreignRestore(obj, from) {
+    var ks = Object.keys(obj.data || {}); if (!ks.length) { toast('cun', 'File trống', from); return; }
+    var tot = ks.reduce(function (a, k) { return a + k.length + String(obj.data[k] == null ? '' : obj.data[k]).length; }, 0);
+    toast('cop', 'Khôi phục dữ liệu tool khác?', from + ': ' + ks.length + ' khoá (' + ks.slice(0, 4).join(', ') + (ks.length > 4 ? '…' : '') + '), ' + tot.toLocaleString('vi-VN') + ' ký tự, sao lưu lúc ' + dt(obj.time) + '. Ghi trả lại đúng như trước khi xoá.', [{ t: 'Khôi phục', f: function () {
+      var ok = [], fail = [];
+      ks.slice().sort(function (a, b) { return String(obj.data[a]).length - String(obj.data[b]).length; }).forEach(function (k) {
+        var v = obj.data[k]; if (v == null) return;
+        try { localStorage.setItem(k, String(v)); ok.push(k); } catch (e) { fail.push(k); }
+      });
+      act('Khôi phục dữ liệu tool khác', ok.length + '/' + ks.length + ' khoá');
+      dbScan();
+      if (!fail.length) { SK.win('XONG!', $('#dbTiles')); toast('rong', 'Đã khôi phục ' + ok.length + ' khoá', 'Dữ liệu tool khác đã về như trước khi xoá. Mở lại tool đó để dùng tiếp.', null, 10000); }
+      else toast('cun', 'Khôi phục được ' + ok.length + '/' + ks.length + ' khoá', 'Không đủ chỗ cho: ' + fail.join(', ') + '. Bộ nhớ lưu chỉ có 5.242.880 ký tự cho cả địa chỉ web. Gỡ DAT/xoá khóa cũ của tool này rồi khôi phục lại.', null, 15000);
+    } }], 20000);
+  }
+  $('#dbFRest').onclick = function () { $('#dbFFile').click(); };
+  $('#dbFFile').onchange = function () { var f = this.files[0]; this.value = ''; if (f) readJsonFile(f).then(function (o) { restoreObj(o, f.name); }, function () { toast('cun', 'File hỏng', 'Không đọc được ' + f.name + '.'); }); };
 
   /* ---------- Tab: vạch chạy theo tab, thẻ bật vào ---------- */
   function tabInk() { var ink = $('#tabInk'), b = $('nav.tabs [aria-selected="true"]'); if (!ink || !b) return; ink.style.left = b.offsetLeft + 'px'; ink.style.width = b.offsetWidth + 'px'; $('nav.tabs').classList.add('ink'); }
