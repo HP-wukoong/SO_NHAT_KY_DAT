@@ -1,4 +1,4 @@
-const V='datso-4.6', SIZE=1161072;
+const V='datso-4.7', SIZE=1160659;
 const REST=['manifest.webmanifest','icon-192.png','icon-512.png'];
 function tell(m){return self.clients.matchAll({includeUncontrolled:true,type:'window'}).then(cs=>cs.forEach(c=>c.postMessage(m)));}
 // Tải index.html có báo tiến độ (byte thực nhận / kích thước bản mới) cho trang đang mở
@@ -18,7 +18,7 @@ self.addEventListener('install',e=>{e.waitUntil((async()=>{
   await tell({t:'upd',p:1,v:V,done:true});
   await self.skipWaiting();
 })());});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.indexOf('datso-')===0&&k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 self.addEventListener('message',e=>{if(e.data==='skip')self.skipWaiting();});
 self.addEventListener('fetch',e=>{
   const r=e.request; if(r.method!=='GET')return;
