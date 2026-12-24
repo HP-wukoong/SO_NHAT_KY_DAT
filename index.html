@@ -296,6 +296,23 @@ table.pt td.bd{border:1px solid #000}
 @keyframes skToast{from{opacity:0;transform:translateX(40px) scale(.9,1.1)}55%{transform:translateX(-6px) scale(1.03,.97)}}
 @keyframes skPop{from{transform:scale(.4)}60%{transform:scale(1.18,.9)}}
 
+/* v4.8 · danh sách số xe & phân loại */
+.vchips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.vchip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 12px;font:600 13px var(--f-body);cursor:pointer;color:var(--ink)}
+.vchip[aria-pressed="true"]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.vchip.warn{border-color:var(--warn,#d98a00)}
+.vtbl{width:100%;border-collapse:collapse;font-size:14px}
+.vtbl th,.vtbl td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:middle}
+.vtbl th{position:sticky;top:0;background:var(--panel);z-index:1}
+.vtbl select{font-size:13px;padding:3px 6px;max-width:230px}
+.vtbl tr.guess td{background:color-mix(in srgb,var(--lane) 14%,transparent)}
+.vtbl tr.manual td:nth-child(5) select{border-color:var(--accent);font-weight:700}
+.vtbl tr.bad td{background:rgba(198,40,40,.08)}
+.vsrc{font-size:12px;color:var(--muted);white-space:nowrap}
+.vsrc.g{color:var(--warn,#b36b00);font-weight:700}.vsrc.m{color:var(--accent);font-weight:700}
+.vlop{font-weight:700;white-space:nowrap}
+.vadd{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin:10px 0 0;padding:10px;border:1px dashed var(--line);border-radius:10px}
+
 /* v4.4 · soạn lịch, chọn nhanh bài, bộ nhớ & dữ liệu */
 .schedtools{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .pick{max-width:150px;font-size:13px;padding:4px 6px}
@@ -440,6 +457,32 @@ table.pt td.bd{border:1px solid #000}
       <button class="btn sm ghost" id="rqReset">Về bảng quy định</button>
     </div>
     <p class="hint" style="margin:8px 0 0">Theo bảng "Quy định về số km và số giờ học thực hành lái xe trên đường giao thông công cộng" bạn cung cấp (áp dụng tới tháng 9/2026). Sửa ô nào thì chỉ áp cho hạng đó trên máy này.</p>
+  </div>
+
+  <div class="card" id="vehCard">
+    <div class="row" style="justify-content:space-between">
+      <div><h2>Danh sách số xe &amp; phân loại</h2><p class="hint">Tất cả biển số tool biết (sổ xe, xe đã nạp DAT, xe bạn thêm). Cột <b>Phân loại</b> quyết định xe dùng cho lớp nào và gán bài gì: đổi trực tiếp ở đây, tool tính lại sổ ngay. Dòng vàng là xe tool <b>đang đoán</b> (chưa có trong sổ xe), cần bạn xác nhận.</p></div>
+      <div class="row"><button class="btn sm" id="vehExp" type="button">Xuất Excel danh sách xe</button></div>
+    </div>
+    <div class="vchips" id="vehChips"></div>
+    <div class="row" style="margin:0 0 8px">
+      <input type="text" id="vehQ" placeholder="Tìm biển số, nhãn hiệu, hạng…" style="flex:1 1 240px">
+      <label class="row" style="gap:6px;font-weight:600"><input type="checkbox" id="vehDatOnly"> Chỉ xe đang nạp DAT</label>
+      <span class="hint" id="vehCount" style="margin:0"></span>
+    </div>
+    <div class="row" id="vehBulk" style="margin:0 0 8px" hidden>
+      <span id="vehSelN" style="font-weight:700"></span>
+      <select id="vehBulkType"></select>
+      <button class="btn sm pri" id="vehBulkGo" type="button">Đổi loại các xe đã chọn</button>
+      <button class="btn sm ghost" id="vehBulkAuto" type="button">Trả về theo sổ xe</button>
+    </div>
+    <div class="tbl-wrap" style="max-height:520px;overflow:auto" id="vehWrap"></div>
+    <div class="vadd">
+      <label class="f">Thêm biển số<input type="text" id="vehNewP" placeholder="77A-123.45" style="width:140px"></label>
+      <label class="f">Phân loại<select id="vehNewT"></select></label>
+      <button class="btn sm" id="vehAdd" type="button">+ Thêm xe</button>
+      <span class="hint" style="margin:0">Xe không có trong file sổ xe nhưng có chạy DAT: thêm ở đây để khỏi bị lọc sót.</span>
+    </div>
   </div>
 
   <div class="card">
@@ -2781,8 +2824,9 @@ window.SK = (function () {
   })();
   if (!S.classes) { S.classes = {}; Object.keys(S.plates).forEach(function (k) { var r = S.plates[k]; if (r.names && r.names.length) S.classes['Lớp xe ' + C.plateFmt(k)] = { plates: [k], names: r.names.slice() }; }); }
 
-  var APP_VER = '4.7', APP_DATE = '18/12/2026';
+  var APP_VER = '4.8', APP_DATE = '24/12/2026';
   var CHANGELOG = [
+    ['4.8', '24/12/2026', 'Mục Danh sách số xe & phân loại (tab ①): toàn bộ biển số (sổ xe, xe có DAT, xe tự thêm) với phân loại STĐ / số sàn / C1… và lớp dùng; đổi phân loại trực tiếp từng xe hoặc nhiều xe một lúc, trả về theo sổ xe, thêm biển số thiếu, lọc xe tool đang đoán, xuất Excel.'],
     ['4.7', '18/12/2026', 'CẤM xoá dữ liệu của tool khác cùng địa chỉ (vd TOOLS BC1+BC2+SBD): bỏ hẳn nút “Xoá dữ liệu không phải của tool” và nút Xoá ở từng mục localStorage / CSDL / cache của tool khác; nút cũ đổi thành “⤓ Sao lưu dữ liệu tool khác ra file” (chỉ tải về, không xoá). Bộ nhớ đầy: chỉ gợi ý dọn dữ liệu của chính tool này.'],
     ['4.6', '18/12/2026', 'Khôi phục dữ liệu tool khác đã xoá từ file SaoLuu_du_lieu_tool_khac_….json (nút ↥ Khôi phục dữ liệu đã xoá ở mục Bộ nhớ & dữ liệu, hoặc nút khôi phục từ file ở mục Thư mục lưu trữ).'],
     ['4.5', '18/12/2026', 'Bộ nhớ đầy: liệt kê dữ liệu không phải của tool (trang khác cùng địa chỉ dùng chung bộ nhớ) kèm dung lượng, Xem / Tải về / Xoá từng mục, nút Xoá dữ liệu không phải của tool (tự tải file sao lưu trước khi xoá). Cảnh báo nêu rõ mục chiếm nhiều nhất. Đầy hẳn thì lưu tạm vào IndexedDB, dọn xong khôi phục được. Giới hạn đúng 5.242.880 ký tự.'],
@@ -3521,7 +3565,7 @@ window.SK = (function () {
     $('#rqDem').value = R.dem ? minToStr(R.dem) : ''; $('#rqStd').value = R.std ? minToStr(R.std) : '';
   }
   function renderDAT() {
-    renderFiles(); renderPlates(); renderFleet(); renderReq(); renderClasses(); renderPlateSum(); renderPerPlate();
+    renderFiles(); renderPlates(); renderFleet(); renderVeh(); renderReq(); renderClasses(); renderPlateSum(); renderPerPlate();
     $('#expDat').disabled = !AN;
     if (!AN) {
       $('#datMeta').textContent = 'Chưa có dữ liệu DAT.';
@@ -5363,6 +5407,83 @@ window.SK = (function () {
   }
   $('#dbFRest').onclick = function () { $('#dbFFile').click(); };
   $('#dbFFile').onchange = function () { var f = this.files[0]; this.value = ''; if (f) readJsonFile(f).then(function (o) { restoreObj(o, f.name); }, function () { toast('cun', 'File hỏng', 'Không đọc được ' + f.name + '.'); }); };
+
+
+  /* ---------- v4.8: danh sách số xe & phân loại (sửa trực tiếp) ---------- */
+  var VEH_LOP = { std: 'Bstđ', ssCon: 'Bss', ssTai: 'Bss', c1: 'C1', taiC: 'C', ce: 'CE', khach: 'D' };
+  var VEH = { f: '', sel: {} };
+  function vehOpts(cur) { return Object.keys(TYPE).map(function (t) { return '<option value="' + t + '"' + (cur === t ? ' selected' : '') + '>' + esc(TYPE[t]) + ' → lớp ' + VEH_LOP[t] + '</option>'; }).join(''); }
+  function vehSrc(k) { var r = S.plates[k]; if (r && r.typeManual) return 'm'; if (r && r.typeManual == null && r.type && r.type !== 'std') return 'm'; return fleetOf(k) ? 'f' : 'g'; }
+  function vehAll() {
+    var m = {}, dat = {};
+    loadedPlates().forEach(function (p) { dat[p] = 1; m[p] = 1; });
+    if (FLEET) FLEET.list.forEach(function (v) { m[v.plate] = 1; });
+    Object.keys(S.plates).forEach(function (p) { m[p] = 1; });
+    return Object.keys(m).map(function (p) { var v = fleetOf(p), t = plateType(p); return { plate: p, v: v, type: t, src: vehSrc(p), dat: !!dat[p] }; })
+      .sort(function (a, b) { return (b.dat - a.dat) || ((a.src === 'g') ? -1 : 0) - ((b.src === 'g') ? -1 : 0) || a.plate.localeCompare(b.plate); });
+  }
+  function renderVeh() {
+    if (!$('#vehWrap')) return;
+    var all = vehAll(), cnt = { all: all.length, g: 0, dat: 0 };
+    all.forEach(function (x) { cnt[x.type] = (cnt[x.type] || 0) + 1; if (x.src === 'g') cnt.g++; if (x.dat) cnt.dat++; });
+    var chips = [['', 'Tất cả', cnt.all]].concat(Object.keys(TYPE).filter(function (t) { return cnt[t]; }).map(function (t) { return [t, TYPE[t].replace(/ \(.*\)$/, '') + ' · lớp ' + VEH_LOP[t], cnt[t]]; }));
+    if (cnt.g) chips.push(['guess', '⚠ Tool đang đoán', cnt.g]);
+    $('#vehChips').innerHTML = chips.map(function (c) { return '<button type="button" class="vchip' + (c[0] === 'guess' ? ' warn' : '') + '" data-vf="' + c[0] + '" aria-pressed="' + (VEH.f === c[0]) + '">' + esc(c[1]) + ' <b>' + c[2] + '</b></button>'; }).join('');
+    var q = C.strip($('#vehQ').value || ''), qp = C.plateCompact($('#vehQ').value || ''), only = $('#vehDatOnly').checked;
+    var list = all.filter(function (x) {
+      if (VEH.f === 'guess' ? x.src !== 'g' : VEH.f && x.type !== VEH.f) return false;
+      if (only && !x.dat) return false;
+      if (q && !((qp && x.plate.indexOf(qp) >= 0) || C.strip([x.v && x.v.brand, x.v && x.v.hang, x.v && x.v.loai, TYPE[x.type]].join(' ')).indexOf(q) >= 0)) return false;
+      return true;
+    });
+    $('#vehCount').textContent = list.length + ' / ' + all.length + ' xe' + (cnt.dat ? ' · ' + cnt.dat + ' xe đang nạp DAT' : '');
+    $('#vehWrap').innerHTML = list.length ? '<table class="vtbl"><tr><th><input type="checkbox" id="vehAll" title="Chọn tất cả xe đang hiện"' + (list.every(function (x) { return VEH.sel[x.plate]; }) ? ' checked' : '') + '></th><th>Biển số</th><th>Nhãn hiệu · loại</th><th>Hạng (sổ xe)</th><th>Phân loại (sửa được)</th><th>Dùng cho lớp</th><th>Nguồn</th><th>GP tập lái hết hạn</th></tr>' + list.map(function (x) {
+      var v = x.v, st = v ? gpState(v) : '';
+      return '<tr class="' + (x.src === 'g' ? 'guess' : x.src === 'm' ? 'manual' : '') + (st === 'bad' ? ' bad' : '') + '"><td><input type="checkbox" data-vsel="' + esc(x.plate) + '"' + (VEH.sel[x.plate] ? ' checked' : '') + '></td>' +
+        '<td><span class="plate">' + esc(C.plateFmt(x.plate)) + '</span>' + (x.dat ? ' <span class="pill ok">DAT</span>' : '') + '</td>' +
+        '<td>' + esc(v ? [v.brand, v.loai, v.nam].filter(Boolean).join(' · ') : '—') + '</td><td>' + esc(v ? v.hang : '—') + '</td>' +
+        '<td><select data-vtype="' + esc(x.plate) + '" aria-label="Phân loại xe ' + esc(C.plateFmt(x.plate)) + '">' + vehOpts(x.type) + '</select></td>' +
+        '<td class="vlop">' + VEH_LOP[x.type] + '</td>' +
+        '<td class="vsrc ' + x.src + '">' + (x.src === 'm' ? 'bạn chỉnh · <a href="#" data-vauto="' + esc(x.plate) + '">' + (v ? 'về theo sổ xe' : 'để tool đoán') + '</a>' : x.src === 'f' ? 'theo sổ xe' : 'tool đoán, chưa có trong sổ xe') + '</td>' +
+        '<td>' + (v && v.gpHet ? esc(C.fmtDMY(v.gpHet)) + (st === 'bad' ? ' <span class="pill bad">hết hạn</span>' : st === 'warn' ? ' <span class="pill warn">sắp hết</span>' : '') : '') + '</td></tr>';
+    }).join('') + '</table>' : '<p class="hint">' + (all.length ? 'Không có xe khớp bộ lọc.' : 'Chưa có xe nào. Nạp file sổ xe hoặc file DAT, hoặc thêm biển số ở dưới.') + '</p>';
+    var n = Object.keys(VEH.sel).filter(function (k) { return VEH.sel[k]; }).length;
+    $('#vehBulk').hidden = !n; $('#vehSelN').textContent = n + ' xe đã chọn';
+    if (!$('#vehBulkType').options.length) { $('#vehBulkType').innerHTML = vehOpts(''); $('#vehNewT').innerHTML = vehOpts('std'); }
+  }
+  function vehSet(plates, t) {
+    plates.forEach(function (k) { S.plates[k] = S.plates[k] || { names: [] }; S.plates[k].type = t; S.plates[k].typeManual = true; });
+    act('Đổi phân loại xe', plates.map(C.plateFmt).join(', ') + ' → ' + TYPE[t]); recompute();
+  }
+  function vehAuto(plates) {
+    plates.forEach(function (k) { if (S.plates[k]) { S.plates[k].typeManual = false; S.plates[k].type = 'std'; } });
+    act('Trả phân loại xe về tự động', plates.map(C.plateFmt).join(', ')); recompute();
+  }
+  $('#vehChips').addEventListener('click', function (e) { var b = e.target.closest('[data-vf]'); if (!b) return; VEH.f = b.dataset.vf; renderVeh(); });
+  $('#vehQ').oninput = renderVeh; $('#vehDatOnly').onchange = renderVeh;
+  $('#vehWrap').addEventListener('change', function (e) {
+    var t = e.target;
+    if (t.dataset.vtype) { vehSet([t.dataset.vtype], t.value); SK.hit(t); toast('rong', 'Đã đổi phân loại', C.plateFmt(t.dataset.vtype) + ' → ' + TYPE[t.value] + ' (lớp ' + VEH_LOP[t.value] + '). Sổ và kiểm tra đã tính lại.'); }
+    else if (t.dataset.vsel) { VEH.sel[t.dataset.vsel] = t.checked; renderVeh(); }
+    else if (t.id === 'vehAll') { $$('#vehWrap [data-vsel]').forEach(function (c) { VEH.sel[c.dataset.vsel] = t.checked; }); renderVeh(); }
+  });
+  $('#vehWrap').addEventListener('click', function (e) { var a = e.target.closest('[data-vauto]'); if (!a) return; e.preventDefault(); vehAuto([a.dataset.vauto]); });
+  $('#vehBulkGo').onclick = function () { var ps = Object.keys(VEH.sel).filter(function (k) { return VEH.sel[k]; }); if (!ps.length) return; vehSet(ps, $('#vehBulkType').value); VEH.sel = {}; renderVeh(); toast('rong', 'Đã đổi ' + ps.length + ' xe', '→ ' + TYPE[$('#vehBulkType').value]); };
+  $('#vehBulkAuto').onclick = function () { var ps = Object.keys(VEH.sel).filter(function (k) { return VEH.sel[k]; }); if (!ps.length) return; vehAuto(ps); VEH.sel = {}; renderVeh(); };
+  $('#vehAdd').onclick = function () {
+    var raw = $('#vehNewP').value, p = C.plateCompact(raw || '');
+    if (!p || !/^\d{2}[A-Z][A-Z0-9]?\d{4,6}$/.test(p)) { SK.shake($('#vehNewP')); toast('cun', 'Biển số không đúng', 'Gõ dạng 77A-123.45 hoặc 77A12345.'); return; }
+    vehSet([p], $('#vehNewT').value); $('#vehNewP').value = '';
+    VEH.f = ''; $('#vehQ').value = C.plateFmt(p); renderVeh(); SK.hit($('#vehWrap'));
+  };
+  $('#vehExp').onclick = function () {
+    var all = vehAll(); if (!all.length) { toast('cun', 'Chưa có xe', ''); return; }
+    var aoa = [['DANH SÁCH SỐ XE & PHÂN LOẠI'], ['Xuất lúc ' + dt(Date.now())], [], ['STT', 'Biển số', 'Nhãn hiệu', 'Loại', 'Năm SX', 'Hạng (sổ xe)', 'Phân loại', 'Dùng cho lớp', 'Nguồn', 'Đang nạp DAT', 'GP tập lái', 'GP hết hạn']];
+    all.forEach(function (x, i) { var v = x.v || {}; aoa.push([i + 1, C.plateFmt(x.plate), v.brand || '', v.loai || '', v.nam || '', v.hang || '', TYPE[x.type], VEH_LOP[x.type], x.src === 'm' ? 'Bạn chỉnh' : x.src === 'f' ? 'Theo sổ xe' : 'Tool đoán', x.dat ? 'Có' : '', v.gpSo || '', v.gpHet ? C.fmtDMY(v.gpHet) : '']); });
+    var ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = [{ wch: 5 }, { wch: 13 }, { wch: 18 }, { wch: 12 }, { wch: 8 }, { wch: 12 }, { wch: 26 }, { wch: 10 }, { wch: 12 }, { wch: 10 }, { wch: 14 }, { wch: 12 }];
+    var wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Danh sach xe');
+    saveWb(wb, 'Danh_sach_xe_phan_loai_' + stamp() + '.xlsx');
+  };
 
   /* ---------- Tab: vạch chạy theo tab, thẻ bật vào ---------- */
   function tabInk() { var ink = $('#tabInk'), b = $('nav.tabs [aria-selected="true"]'); if (!ink || !b) return; ink.style.left = b.offsetLeft + 'px'; ink.style.width = b.offsetWidth + 'px'; $('nav.tabs').classList.add('ink'); }
