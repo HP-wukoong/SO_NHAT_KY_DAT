@@ -1152,7 +1152,13 @@ var Core = (function () {
   function isSectionHeader(r) {
     return /^[IVX]+$|^[A-D]$/.test(r.tt) && r.gio == null && r.ca1 == null && r.ca2 == null && r.dem == null;
   }
-  function isHeadingRow(r) { return /^[IVX]+$/.test(String(r.tt || '').trim()) || /^[IVX]+$/.test(String(r.bai || '').trim()); }
+  function isHeadingRow(r) {
+    var tt = String(r.tt || '').trim(), bai = String(r.bai || '').trim();
+    if (/^[IVX]+$/.test(bai)) return true;
+    if (!/^[IVX]+$/.test(tt)) return false;
+    var hasKm = [r.ca1, r.ca2, r.dem].some(function (v) { return v != null && v !== '' && +v > 0; });
+    return !(bai && hasKm);
+  }
   function defaultVaoSo(r) { return !!r.tu && !isCabin(r) && !isSectionHeader(r) && !isHeadingRow(r); }
   function nDays(r) {
     if (!r.tu) return 0;
@@ -1259,7 +1265,8 @@ var Core = (function () {
     var ratio = plan.ratio, caMin = course.gioCa * 60, minKm = o.minKm == null ? 0.1 : o.minKm;
     var start = plan.days[0], end = plan.days[plan.days.length - 1];
     // 1) DAT thật mỗi ngày, tách phần ngày / phần đêm
-    var stdRow0 = rows.filter(function (r) { return r.vaoSo && isRoad(r.phamVi) && /\bSTD\b|SO TU DONG/.test(strip(r.ten)); })[0];
+    var stdRow0 = rows.filter(function (r) { return isRoad(r.phamVi) && /\bSTD\b|SO TU DONG/.test(strip(r.ten)); })[0];
+    if (!stdRow0 && (course.hang === 'Bss' || course.hang === 'C1')) { var rr0 = rows.filter(function (r) { return r.vaoSo && isRoad(r.phamVi); })[0]; stdRow0 = { id: '__std', bai: '12', ten: 'Tập lái xe trên đường với xe ô tô số tự động', phamVi: rr0 ? rr0.phamVi : 'Đường giao thông công cộng', tu: null, synthetic: true }; }
     var datDay = {}, stdApplies = (course.hang === 'Bss' || course.hang === 'C1') && !!stdRow0, foldedNight = [], lowMerged = [];
     an.days.forEach(function (d) {
       var x = { km: 0, h: 0, dayKm: 0, dayMin: 0, nightKm: 0, nightMin: 0, ses: [], daySes: [], nightSes: [], nightParts: [], stdSes: [], stdKm: 0, stdMin: 0, std: false, who: [], plateKm: {}, grpKm: {} };
@@ -1310,7 +1317,7 @@ var Core = (function () {
       var r = rows.filter(function (r) { return r.vaoSo && (r.dem != null || NIGHT_RE.test(r.ten)); })[0];
       return r ? { rowId: r.id, bai: baiTokens(r.bai).slice(-1)[0] || '10', phamVi: r.phamVi } : { rowId: '', bai: '10', phamVi: '' };
     })();
-    var stdRow = rows.filter(function (r) { return r.vaoSo && isRoad(r.phamVi) && /\bSTD\b|SO TU DONG/.test(strip(r.ten)); })[0];
+    var stdRow = stdRow0;
     var th = null;
     if (o.fillRowId) th = rows.filter(function (r) { return r.id === o.fillRowId; })[0];
     if (!th) th = rows.filter(function (r) { return r.tu && !isRoad(r.phamVi) && !isCabin(r) && /TONG HOP/.test(strip(r.ten)) && !/ON LUYEN/.test(strip(r.ten)); })[0];
@@ -1353,7 +1360,7 @@ var Core = (function () {
       return [a, b];
     }
     var anyStd = Object.keys(datDay).some(function (k) { return datDay[k].stdSes.length; });
-    var roadByDate = roadQ.filter(function (l) { return !(anyStd && stdRow && l.rowId === stdRow.id); });
+    var roadByDate = roadQ.filter(function (l) { return !(stdApplies && stdRow && l.rowId === stdRow.id); });
     // Nhóm xe của từng bài theo đề mục lịch (Bss: "Tập lái trên xe Tải/Isuzu 7 chỗ" ↔ "Chuyển tập lái xe con Vios")
     var rowGrp = {}, curG = null;
     rows.forEach(function (r) {
@@ -2824,8 +2831,9 @@ window.SK = (function () {
   })();
   if (!S.classes) { S.classes = {}; Object.keys(S.plates).forEach(function (k) { var r = S.plates[k]; if (r.names && r.names.length) S.classes['Lớp xe ' + C.plateFmt(k)] = { plates: [k], names: r.names.slice() }; }); }
 
-  var APP_VER = '4.8', APP_DATE = '24/12/2026';
+  var APP_VER = '4.9', APP_DATE = '24/12/2026';
   var CHANGELOG = [
+    ['4.9', '24/12/2026', 'Gán bài theo chức năng xe: phiên DAT của xe số tự động (lớp Bss, C1) chỉ vào bài lái xe STĐ, không vào bài có tải, phức tạp, dốc quanh co, ban đêm xe tải; bài STĐ chỉ nhận phiên xe STĐ. Sửa lỗi bài 12 STĐ của lịch C1 (số TT ghi III) bị coi là đầu mục nên bị bỏ khỏi sổ; lịch đã lưu tự sửa lại.'],
     ['4.8', '24/12/2026', 'Mục Danh sách số xe & phân loại (tab ①): toàn bộ biển số (sổ xe, xe có DAT, xe tự thêm) với phân loại STĐ / số sàn / C1… và lớp dùng; đổi phân loại trực tiếp từng xe hoặc nhiều xe một lúc, trả về theo sổ xe, thêm biển số thiếu, lọc xe tool đang đoán, xuất Excel.'],
     ['4.7', '18/12/2026', 'CẤM xoá dữ liệu của tool khác cùng địa chỉ (vd TOOLS BC1+BC2+SBD): bỏ hẳn nút “Xoá dữ liệu không phải của tool” và nút Xoá ở từng mục localStorage / CSDL / cache của tool khác; nút cũ đổi thành “⤓ Sao lưu dữ liệu tool khác ra file” (chỉ tải về, không xoá). Bộ nhớ đầy: chỉ gợi ý dọn dữ liệu của chính tool này.'],
     ['4.6', '18/12/2026', 'Khôi phục dữ liệu tool khác đã xoá từ file SaoLuu_du_lieu_tool_khac_….json (nút ↥ Khôi phục dữ liệu đã xoá ở mục Bộ nhớ & dữ liệu, hoặc nút khôi phục từ file ở mục Thư mục lưu trữ).'],
@@ -3427,6 +3435,12 @@ window.SK = (function () {
     if (LB && LB.foldedNight && LB.foldedNight.length) FINDINGS.push({ who: 'cun', level: 'goiy', title: 'Gộp ' + LB.foldedNight.length + ' mẩu giờ đêm quá ngắn vào ca ngày', detail: LB.foldedNight.map(function (f) { return C.fmtDM(f.date) + ' ' + f.hv + ' ' + C.clock(((f.start % 1440) + 1440) % 1440) + '–' + C.clock(((f.end % 1440) + 1440) % 1440) + ' (' + Math.round(f.min) + ' phút đêm)'; }).join('; ') + '. Không tách thành dòng "Tập lái xe ban đêm" riêng.', fix: 'Thống kê giờ đêm ở tab Lọc DAT vẫn giữ nguyên số thực tế.' });
     if (LB && LB.vehMoves && LB.vehMoves.length) FINDINGS.push({ who: 'rong', level: 'tot', title: 'Gán bài đường theo loại xe thực chạy: ' + LB.vehMoves.length + ' ngày', detail: LB.vehMoves.map(function (m) { return C.fmtDM(m.date) + ' chạy ' + (m.grp === 'con' ? 'xe con' : 'xe tải/Isuzu') + ' → bài ' + m.bai; }).join('; ') + '.', fix: 'Theo sổ xe. Nếu xe nào phân loại sai, đổi ở mục Từng xe (tab Lọc DAT).' });
     if (LB && LB.nEdited) FINDINGS.push({ who: 'trau', level: 'goiy', title: 'Sổ có ' + LB.nEdited + ' dòng sửa tay', detail: 'Các ô sửa tay được giữ khi sổ dựng lại.' + (S.edAuto !== false ? ' Tool đã tự cân lại giờ ngày, km chuẩn ở các dòng sân (nhãn xanh "cân lại").' : ' Đang tắt tự cân lại.') + (LB.editOrphans && LB.editOrphans.length ? ' Có ' + LB.editOrphans.length + ' ô sửa tay không còn khớp dòng nào.' : ''), fix: 'Sửa tay km ngày chạy DAT thì sổ sẽ lệch DAT: xem mục Kiểm tra km DAT.' });
+    (function () {
+      if (!LB || LB.mode !== 'dat' || !(S.course.hang === 'Bss' || S.course.hang === 'C1')) return;
+      var sl = LB.lines.filter(function (l) { return l.isStd; }), stdP = loadedPlates().filter(function (p) { return plateType(p) === 'std'; });
+      if (sl.length) FINDINGS.push({ who: 'rong', level: 'tot', title: 'Xe số tự động chỉ vào bài STĐ: ' + sl.length + ' dòng, ' + vn(sl.reduce(function (a, l) { return a + (+l.km || 0); }, 0), 0) + ' km', detail: 'Phiên DAT của xe ' + stdP.map(C.plateFmt).join(', ') + ' (số tự động) ghi vào bài ' + sl[0].bai + ' "' + sl[0].ten + '". Bài có tải, phức tạp, dốc quanh co, ban đêm xe tải chỉ lấy phiên của xe số sàn / xe tải.' + (sl[0].rowId === '__std' ? ' Lịch không có bài STĐ nên tool tạo dòng STĐ riêng, nên thêm bài này vào lịch.' : ''), fix: '' });
+      else if (S.rows.some(function (r) { return r.vaoSo && /\bSTD\b|SO TU DONG/.test(C.strip(r.ten)); })) FINDINGS.push({ who: 'cun', level: 'canh', title: 'Bài STĐ chưa có phiên xe số tự động nào', detail: 'Lịch có bài lái xe số tự động nhưng DAT đang nạp không có xe nào phân loại STĐ' + (stdP.length ? '' : ' (xe đang nạp: ' + loadedPlates().map(function (p) { return C.plateFmt(p) + ' = ' + TYPE[plateType(p)]; }).join(', ') + ')') + '. Tool không đem km xe tải lấp vào bài STĐ.', fix: 'Nạp DAT xe số tự động của lớp, hoặc chỉnh phân loại xe ở mục Danh sách số xe & phân loại (tab ①).' });
+    })();
     if (STD) FINDINGS = FINDINGS.concat(C.reviewStandard(STD, S.course, reqFor(S.course.hang)));
     FINDINGS = FINDINGS.concat(C.reviewHabits(H, {
       studentsCount: S.students.length, hvThuc: S.course.hvThuc, exportedSoWithoutDAT: !!H.flags.soNoDat && !AN,
@@ -5500,6 +5514,7 @@ window.SK = (function () {
   /* ---------------- Khởi động ---------------- */
   $('#todayLbl').textContent = 'Hôm nay ' + C.thu(TODAY) + ', ' + C.fmtDMY(TODAY);
   $('#hvText').value = S.students.join('\n'); $('#zText').value = S.z.join('\n');
+  S.rows.forEach(function (r) { if (!r.migStd && r.vaoSo === false && /^[IVX]+$/.test(String(r.tt || '').trim()) && r.bai && !/^[IVX]+$/.test(String(r.bai).trim()) && (+r.ca1 > 0 || +r.ca2 > 0) && !C.isCabin(r)) { r.vaoSo = true; r.migStd = true; } });
   courseBoot();
   syncReq(); renderCourse(); renderSched(); recompute(); tabInk(); renderCrs(); initFold(); dbBoot(); courseRestore();
   try { if (sessionStorage.getItem('datso.newCourse')) { sessionStorage.removeItem('datso.newCourse'); go('so'); toast('rong', 'Đã tạo khóa mới', 'Chọn mẫu lịch (hoặc nạp lịch), nhập danh sách học viên và nạp DAT. Khóa cũ vẫn ở ô chọn khóa trên đầu trang.', null, 9000); } } catch (e) { }
